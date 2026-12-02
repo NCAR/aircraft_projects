@@ -79,11 +79,11 @@ do
     if [[ $file =~ _COCO2CH4N2O_ ]]; then
         # Rename variables
         # The variables called CO2_PIC and CH4_PIC need to be renamed to 
-        # corrected (CO2C_PIC, CH4C_PIC)
-        ncrename -v CO2_PICARRO_ppmv,CO2C_Pic ${outfile}
-        ncrename -v CO_PICARRO_ppbv,CO_Pic ${outfile}
-        ncrename -v CH4_PICARRO_ppbv,CH4C_Pic ${outfile}
-        ncrename -v H2O_PICARRO_ppmv,H2O_Pic ${outfile}
+        # corrected (CO2C_PIC2401, CH4C_PIC2401)
+        ncrename -v CO2_PICARRO_ppmv,CO2C_PIC2401 ${outfile}
+        ncrename -v CO_PICARRO_ppbv,CO_PIC2401 ${outfile}
+        ncrename -v CH4_PICARRO_ppbv,CH4C_PIC2401 ${outfile}
+        ncrename -v H2O_PICARRO_ppmv,H2O_PIC2401 ${outfile}
         ncrename -v CO_QCL_ppbv,CO_QCL ${outfile}
         ncrename -v N2O_QCL_ppbv,N2O_QCL ${outfile}
         ncrename -v H2O_QCL_ppmv,H2O_QCL ${outfile}
@@ -92,12 +92,11 @@ do
         # don't split the lines.
         ncatted -a long_name,N2O_QCL,o,c,"Aerodyne Mini 108 Nitrous Oxide Mixing Ratio" ${outfile}
         ncatted -a long_name,H2O_QCL,o,c,"Aerodyne Mini 108 Water Mixing Ratio" ${outfile}
-        ncatted -a long_name,H2O_Pic,o,c,"Picarro H2O Mixing Ratio" ${outfile}
-        ncatted -a long_name,CO2C_Pic,o,c,"Picarro Carbon Dioxide Mixing Ratio" ${outfile}
+        ncatted -a long_name,H2O_PIC2401,o,c,"Picarro H2O Mixing Ratio" ${outfile}
+        ncatted -a long_name,CO2C_PIC2401,o,c,"Picarro Carbon Dioxide Mixing Ratio (Corrected)" ${outfile}
         ncatted -a long_name,CO_QCL,o,c,"Aerodyne Mini 108 Carbon Monoxide Mixing Ratio" ${outfile}
-        ncatted -a long_name,CO_Pic,o,c,"Picarro Carbon Monoxide Mixing Ratio" ${outfile}
-        ncatted -a long_name,CH4C_Pic,o,c,"Picarro Methane Mixing Ratio" ${outfile}
-
+        ncatted -a long_name,CO_PIC2401,o,c,"Picarro Carbon Monoxide Mixing Ratio" ${outfile}
+        ncatted -a long_name,CH4C_PIC2401,o,c,"Picarro Methane Mixing Ratio (Corrected)" ${outfile}
     fi
 
   else
