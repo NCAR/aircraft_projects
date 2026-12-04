@@ -4,7 +4,6 @@
 # and HRT data files.
 
 chem_version=R0
-lrt_version=V1.0
 # asc2cdfH doesn't currently work with ICARTT-formatted data so keep
 # hrt=false for now
 hrt=false  # Process HRT data; must be false or true
@@ -105,18 +104,12 @@ do
 done
 
 
-# If running as nimbus, merge into local_productiondata. If running after
-# the fact, merge with files copied to /scr/raf/Prod_Data
-if [ `whoami` == nimbus ]; then
-  filedir=/scr/raf/local_productiondata
-else
-  filedir=${basedir}/LRT/${lrt_version}
+filedir=$DAT # DAT is set in set_env
 
-  # Ensure the output LRT/version dir exists
-  if [ ! -d "${filedir}" ]; then
-      echo "Can't find output files to merge chem data into in ${filedir}"
-      exit
-  fi
+# Ensure the output dir exists
+if [ ! -d "${filedir}" ]; then
+    echo "Can't find output files to merge chem data into in ${filedir}"
+    exit
 fi
 
 # Merge LRT
