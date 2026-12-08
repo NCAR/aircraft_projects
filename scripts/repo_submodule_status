@@ -1,0 +1,39 @@
+#!/bin/bash
+
+# Report submodule state for each git repository in the current directory.
+#
+# Top-level repos that are also submodules of another repo here (e.g. vardb,
+# eol_scons) are not scanned for their own submodules.
+
+# Basenames of every submodule path declared by a top-level repo here.
+submodule_names=" "
+for repo in *; do
+  [ -f "${repo}/.gitmodules" ] || continue
+  for path in $(git config -f "${repo}/.gitmodules" --get-regexp '^submodule\..*\.path$' | awk '{print $2}'); do
+    submodule_names="$submodule_names$(basename "$path") "
+  done
+done
+
+for repo in *; do
+  [ -d "${repo}/.git" ] && [ -f "${repo}/.gitmodules" ] || continue
+
+  echo "<<<<  $repo  >>>>"
+  case "$submodule_names" in
+    *" $repo "*) echo "also a submodule elsewhere, its own submodules skipped"; continue ;;
+  esac
+  (
+    cd "$repo" || exit
+    git submodule foreach -q '
+      branch=$(git config -f "$toplevel/.gitmodules" "submodule.$name.branch")
+      ref=origin/${branch:-HEAD}
+      git fetch -q 2>/dev/null
+      behind=$(git rev-list --count "HEAD..$ref" 2>/dev/null)
+      dirty=$(git status -s | wc -l)
+      msg="$sm_path: $(git describe --tags --always) behind $ref by ${behind:-?}"
+      [ "$(git rev-parse HEAD)" != "$sha1" ] && msg="$msg, checkout differs from recorded"
+      [ "$dirty" -gt 0 ] && msg="$msg, $dirty local changes"
+      echo "$msg"
+      exit 0
+    '
+  )
+done

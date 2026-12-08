@@ -1,0 +1,105 @@
+#!/bin/bash
+
+# Bump submodules to the tip of their remote branch (git submodule update --remote)
+# for each git repository in the current directory, and commit each bump in the
+# parent repo as "bump <submodule> submodule". Nothing is pushed.
+#
+# Only DEFAULT_SUBMODULES are bumped unless others are named on the command
+# line, as <path> or <repo>/<path>:  repo_submodule_update raf/domx
+#
+# Top-level repos that are also submodules of another repo here (e.g. vardb,
+# eol_scons) are not scanned for their own submodule bumps unless one is named
+# as <repo>/<path>.
+
+DEFAULT_SUBMODULES="site_scons/eol_scons"
+
+usage() {
+  cat <<USAGE
+Usage: $(basename "$0") [-h] [submodule ...]
+
+Bump submodules to their remote branch tip and commit each bump in the parent
+repo as "bump <name> submodule". Run from the directory holding the repos.
+Nothing is pushed.
+
+With no arguments only these are bumped: $DEFAULT_SUBMODULES
+Name others as <path> (in any repo) or <repo>/<path> (that repo only). Paths
+are relative to the repo root and must match exactly.
+
+Examples:
+  $(basename "$0")                         # default submodules, set by $DEFAULT_SUBMODULES in script only
+  $(basename "$0") site_scons/eol_scons    # eol_scons in every repo using it
+  $(basename "$0") vardb                   # vardb in every repo using it
+  $(basename "$0") <repo>/domx             # domx in <repo> only
+  $(basename "$0") <repo>/domx vardb       # several at once
+USAGE
+}
+
+case "$1" in
+  -h|--help) usage; exit 0 ;;
+esac
+
+export WANTED="$DEFAULT_SUBMODULES $*"
+
+# Basenames of every submodule path declared by a top-level repo here.
+submodule_names=" "
+for repo in *; do
+  [ -f "${repo}/.gitmodules" ] || continue
+  for path in $(git config -f "${repo}/.gitmodules" --get-regexp '^submodule\..*\.path$' | awk '{print $2}'); do
+    submodule_names="$submodule_names$(basename "$path") "
+  done
+done
+
+committed=""
+
+for repo in *; do
+  [ -d "${repo}/.git" ] && [ -f "${repo}/.gitmodules" ] || continue
+  # Skip cmigits as it is a local git repo on internal servers.
+  [ "$repo" = "cmigits-nidas" ] && continue
+
+  echo "<<<<  $repo  >>>>"
+  case "$submodule_names" in
+    *" $repo "*)
+      case " $WANTED " in
+        *" $repo/"*) ;;
+        *) echo "also a submodule elsewhere, its own submodules skipped"; continue ;;
+      esac ;;
+  esac
+
+  export REPO=$repo
+  selected=$(
+    cd "$repo" || exit
+    git submodule foreach -q '
+      case " $WANTED " in
+        *" $sm_path "*|*" $REPO/$sm_path "*) echo "$sm_path" ;;
+        *) echo "$sm_path: skipped (name it to update)" >&2 ;;
+      esac
+      exit 0
+    '
+  )
+  [ -n "$selected" ] || continue
+
+  cd "$repo" || continue
+  git submodule update --remote -- $selected
+
+  for path in $selected; do
+    if git diff --quiet -- "$path"; then
+      echo "$path: already up to date"
+      continue
+    fi
+    # Commit only this path so unrelated staged changes are left alone.
+    git add -- "$path"
+    if git commit -q -m "bump $(basename "$path") submodule" -- "$path"; then
+      echo "$path: committed"
+      committed="$committed $repo"
+    else
+      echo "$path: commit FAILED, pointer left staged" >&2
+    fi
+  done
+  cd ..
+done
+
+if [ -n "$committed" ]; then
+  echo
+  echo "Bumped submodules in:$committed"
+  echo "Please test build, then push."
+fi
