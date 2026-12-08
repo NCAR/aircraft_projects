@@ -175,9 +175,10 @@ You will see "File indexing started"
    - Comment out all existing uncommented lines.
    - Create a new line for the data you want to load.
    - Log in as user `eoldata`
-   - ssh data-access.ucar.edu
+   - If you are loading data to campaign storage
+     - ssh data-access.ucar.edu
    - Create a subdir for the new version
-   - exit data-access so you are back on the EOL server
+   - exit data-access so you are back on the EOL server if needed
    - Run `./archAC.sh`
 
 4. Go to the dataset in the FDA and hide all the files in the existing version. Hide the EULA, if it exists, so that it will stay with the preliminary data.
@@ -199,7 +200,7 @@ You will see "File indexing started"
 7. Update the dataset YAML config manually or with `update_version.py` and add new files to the FDA using `insert_multiple_files`.
    - `cd /net/work/cfg-files/<PROJECT>`
    - Update the version (and optionally ingest location or filename pattern) in the existing `.yml` file by running `update_version.py` from the `$PROJ_DIR/scripts/data_loading/` directory:
-     `python3 update_version.py <PROJECT> <DATASET> --version 1.0 [--ingest /new/path] [--pattern new_pattern]`
+     `python3 update_version.py <PROJECT> <DATASET> --version 1.0 [--ingest /new/path] [--archive /new/path] [--pattern new_pattern]`
    - If there is no existing `.yml` file, generate one by running `python3 replace_yaml.py <PROJECT>` from `$PROJ_DIR/scripts/data_loading/` as described in step 3 above.
    - Log in as user `eoldata`
    - Run `./insert_multiple_files -u <YOUR_USERNAME> XXX.yml` (from `/net/work/bin/scripts/insert/`)
