@@ -1,12 +1,12 @@
 #!/bin/bash
 # This script will convert ICARTT files, merge the TI3GER-2 CoreTracer and
 # O3 data files and create a single netCDF file for each flight. It handles LRT
-# and HRT data files.
+# and SRT data files.
+# O3 data are collected at 10hz, so merge into the SRT file
 
 chem_version=R0
-# asc2cdfH doesn't currently work with ICARTT-formatted data so keep
-# hrt=false for now
-hrt=false  # Process HRT data; must be false or true
+LRT=true  # Process LRT data; must be false or true
+SRT=true  # Process SRT data; must be false or true
 
 source ./set_env
 
@@ -14,6 +14,7 @@ source ./set_env
 basedir=/scr/raf/Prod_Data/${PROJ}
 chemdir=${basedir}/coreChem_ict
 
+# Flight mapping
 # date (YYYYMMDD) -> flight number
 declare -A flight=(
   [20260504]=rf01 [20260507]=rf02 [20260508]=rf03 [20260511]=ff01
@@ -29,11 +30,16 @@ fi
 
 
 # LRT data merging
+# Merge chem data
 for file in ${chemdir}/*_${chem_version}.ict
 do
   # Pull the 8 digit date out of the filename
+  # Assume it is surrounded by underscores eg
+  # _99999999_. If can't find date, skip file
   if [[ $(basename "$file") =~ _([0-9]{8})_ ]]; then
     date=${BASH_REMATCH[1]}
+
+    # Confirm flight mapping exists for this date
     rf=${flight[$date]}
     if [[ -z $rf ]]; then
       echo "WARNING: no flight mapping for date $date ($file) -- skipping" >&2
@@ -41,41 +47,46 @@ do
     fi
 
     # Pull the instrument name and rate out of the filename
+    # Create output filename
     outfile="${file%/*}/nc/${file##*/}" 
     outfile="${outfile%_*_*.ict}_${rf}.nc" 
 
-    # LRT and HRT files have separate converters
+    # LRT and SRT files have separate converters
     if [[ $file =~ _HR_ ]]; then
-        if [[ $HRT == true ]]; then  # If processing HRT data
-            # Convert to HRT netCDF
+        if [[ $SRT == true ]]; then  # If processing SRT data
+            # Convert to SRT netCDF
             echo "asc2cdfH -i \"$file\" \"${outfile}\""
             asc2cdfH -i "$file" "${outfile}"
 
             # Rename O3_HR to FO3_RAF
-            ncrename -v O3_HR_ppbv,FO3_RAF ${outfile}
+            if [[ $file =~ _O3_ ]]; then
+                ncrename -v O3_HR_ppbv,FO3_RAF ${outfile}
+            fi
         else
             : # Do nothing
         fi
 
     else
-        # Convert to LRT netCDF
-        echo "asc2cdf -i \"$file\" \"${outfile}\""
-        asc2cdf -i "$file" "${outfile}"
+        if [[ $LRT == true ]]; then  # If processing LRT data
+            # Convert to LRT netCDF
+            echo "asc2cdf -i \"$file\" \"${outfile}\""
+            asc2cdf -i "$file" "${outfile}"
 
-        # Rename O3 to FO3_RAF
-        if [[ $file =~ _O3_ ]]; then
-            ncrename -v O3_ppbv,FO3_RAF ${outfile}
+            # Rename O3 to FO3_RAF
+            if [[ $file =~ _O3_ ]]; then
+                ncrename -v O3_ppbv,FO3_RAF ${outfile}
+            fi
         fi
     fi
 
     # When the merge is run, the long_name in the provided file will overwrite
-    # the name in the base LRT file. Correct the names before that is done
-    if [[ $file =~ _O3_ ]]; then
-        if [[ ! $file =~ _HR_ ]] || { [[ $file =~ _HR_ ]] && [[ $HRT == true ]]; }; then
+    # the name in the base [LS]RT file. Correct the names before that is done
+    if [[ $file =~ _O3_ ]] && [ -f "$outfile" ]; then
+        if { [[ ! $file =~ _HR_ ]] && [[ $LRT == true ]]; } || { [[ $file =~ _HR_ ]] && [[ $SRT == true ]]; }; then
             ncatted -a long_name,FO3_RAF,o,c,"NSF NCAR Chemiluminescence Ozone Mixing Ratio" ${outfile}
         fi
     fi
-    if [[ $file =~ _COCO2CH4N2O_ ]]; then
+    if [[ $file =~ _COCO2CH4N2O_ ]] && [ -f "$outfile" ]; then
         # Rename variables
         # The variables called CO2_PIC and CH4_PIC need to be renamed to 
         # corrected (CO2C_PIC2401, CH4C_PIC2401)
@@ -104,6 +115,7 @@ do
 done
 
 
+# Merge NetCDF chem data into RAF NetCDF files
 filedir=$DAT # DAT is set in set_env
 
 # Ensure the output dir exists
@@ -113,22 +125,25 @@ if [ ! -d "${filedir}" ]; then
 fi
 
 # Merge LRT
-for infilepath in ${chemdir}/nc/${PROJ}_*_[rtf]f*.nc
-do
-  ncfile=$(basename "$infilepath")
-  outfile="${ncfile%%_*}${ncfile##*_}"
-  outfilepath=${filedir}/${outfile}
-  echo "merging $infilepath into $outfilepath"
-  ncmerge $outfilepath $infilepath
-done
-
-# Merge HRT
-if [[ $file =~ _HR_ ]] && [[ $HRT == true ]]; then
-  filedir="${filedir/\/LRT\//\/HRT\/}"
-  for infilepath in ${chemdir}/nc/${PROJ}_*_[rtf]f*h.nc
+if [[ ! $file =~ _HR_ ]] && [[ $LRT == true ]]; then
+  for infilepath in ${chemdir}/nc/${PROJ}_*_[rtf]f*.nc
   do
     ncfile=$(basename "$infilepath")
     outfile="${ncfile%%_*}${ncfile##*_}"
+    outfilepath=${filedir}/${outfile}
+    echo "merging $infilepath into $outfilepath"
+    ncmerge $outfilepath $infilepath
+  done
+fi
+
+# Merge SRT
+if [[ $file =~ _HR_ ]] && [[ $SRT == true ]]; then
+  filedir="${filedir/\/LRT\//\/SRT\/}"
+  for infilepath in ${chemdir}/nc/${PROJ}_*__HR_[rtf]f*.nc
+  do
+    ncfile=$(basename "$infilepath")
+    outfile="${ncfile%%_*}${ncfile##*_}"
+    outfile="${outfile%%.nc}s.nc"
     outfilepath=${filedir}/${outfile}
     echo "merging $infilepath into $outfilepath"
     ncmerge $outfilepath $infilepath
