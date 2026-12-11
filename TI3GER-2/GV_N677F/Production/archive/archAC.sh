@@ -79,16 +79,22 @@ setenv platformlower "gv_n677f"
 
 ########################## Production Data Files ##########################
 ### LRT
-#$ARCHIVE_SCRIPT LRT /scr/raf/Prod_Data/$PROJECT nc /net/archive/data/$projectlower/aircraft/$platformlower/LRT $EMAIL
+#$ARCHIVE_SCRIPT LRT/v1_0 /scr/raf/Prod_Data/$PROJECT/LRT/V1.0 nc /net/archive/data $EMAIL
+
+### Final in-house LRT
+#$ARCHIVE_SCRIPT LRT/v0_9 /scr/raf/Prod_Data/$PROJECT/LRT/V0.9 nc /net/archive/data $EMAIL
 
 ### LRT ICT
-#$ARCHIVE_SCRIPT ICARTT /scr/raf/Prod_Data/$PROJECT/ICARTT_format ict $CS_LOCATION$YEAR $EMAIL
+#$ARCHIVE_SCRIPT ICARTT/v1_0 /scr/raf/Prod_Data/$PROJECT/LRT/V1.0/ict ict $CS_LOCATION$YEAR $EMAIL
+
+### Cloud_Flag_LiberalDefinition TXT
+$ARCHIVE_SCRIPT Cloud_Flag_LiberalDefinition /scr/raf/Prod_Data/$PROJECT/Cloud_Flag_LiberalDefinition txt $CS_LOCATION$YEAR $EMAIL
 
 ### PMS2D
 #$ARCHIVE_SCRIPT PMS2D /scr/raf/Raw_Data/$PROJECT/PMS2D 2d $CS_LOCATION$YEAR $EMAIL
 
 ### KML
-#$ARCHIVE_SCRIPT KML /scr/raf/Prod_Data/$PROJECT kml $CS_LOCATION$YEAR $EMAIL
+#$ARCHIVE_SCRIPT KML /scr/raf/Prod_Data/$PROJECT/LRT/V1.0/kml kml $CS_LOCATION$YEAR $EMAIL
 
 ### HRT
 #$ARCHIVE_SCRIPT HRT /scr/raf/Prod_Data/$PROJECT/HRT nc $CS_LOCATION$YEAR $EMAIL
