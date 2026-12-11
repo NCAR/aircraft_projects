@@ -109,13 +109,13 @@
         <sample id="0325" rate="50">
         <variable longname="IRS Aircraft Roll Angle" name="ROLL" units="degree"/>
       </sample>
-        <sample id="0326" process="false" rate="50">
+        <sample id="0326" process="true" rate="50">
         <variable longname="IRS Body Pitch Rate" name="BPITCHR" units="deg/s"/>
       </sample>
-        <sample id="0327" process="false" rate="50">
+        <sample id="0327" process="true" rate="50">
         <variable longname="IRS Body Roll Rate" name="BROLLR" units="deg/s"/>
       </sample>
-        <sample id="0330" process="false" rate="50">
+        <sample id="0330" process="true" rate="50">
         <variable longname="IRS Body Yaw Rate" name="BYAWR" units="deg/s"/>
       </sample>
         <sample id="0331" rate="50">
@@ -206,7 +206,7 @@
         <variable longname="ADC True Air Speed" name="TAS" units="m/s"/>
       </sample>
         <sample id="0211" rate="2">
-        <variable longname="ADC Total Air Temperature" name="TT" units="deg_C"/>
+        <variable longname="ADC Total Recovvery Temperature" name="RT" units="deg_C"/>
       </sample>
         <sample id="0213" rate="2">
         <variable longname="ADC Ambient Air Temperature" name="AT" units="deg_C"/>
@@ -246,7 +246,7 @@
         <variable longname="ADC baro corrected alt #4" name="baro_corr_alt_4" units="m"/>
       </sample>
         <sample id="0270" rate="2">
-        <variable longname="AirTrfcCtrl Sel, Overspeed, WOW" name="ADC_DIS_1" units=""/>
+        <variable longname="AirTrfcCtrl Sel, Overspeed, WOW" name="WOW" units=""/>
       </sample>
         <sample id="0271" process="false" rate="2">
         <variable longname="ADC discrete #2" name="discrete_2" units=""/>
@@ -513,7 +513,8 @@
         </sample>
         <message length="0" position="beg" separator="\xff\x81"/>
     </serialSensor>
-    <serialSensor ID="DewPointer" baud="9600" class="DSMSerialSensor" databits="8" parity="none" stopbits="1">
+
+    <serialSensor ID="DewPointerOrig" baud="9600" class="DSMSerialSensor" databits="8" parity="none" stopbits="1">
         <sample id="1" rate="1" scanfFormat="%f,%f,%*f,%*f,%f">
             <variable longname="Dew/Frost Point Balance" name="DPBAL" units="unk"/>
             <variable longname="Raw Dew/Frost Point Temperature" name="DPTEMP" units="deg_C">
@@ -523,6 +524,16 @@
         </sample>
         <message length="0" position="end" separator="\n"/>
     </serialSensor>
+
+    <serialSensor ID="DewPointer" class="DSMSerialSensor" baud="9600" parity="none" databits="8" stopbits="1">
+        <sample id="1" scanfFormat="%f,%f,%*f,%*f,%f" rate="1">
+            <variable longname="Dew/Frost Point Balance" name="BALNC" units="unk"/>
+            <variable longname="Raw Dew/Frost Point Temperature" name="MIRRTMP" units="deg_C"/>
+            <variable longname="Dew/Frost Point TEC" name="TEC" units="unk"/>
+        </sample>
+        <message separator="\n" position="end" length="0"/>
+    </serialSensor>
+
     <serialSensor ID="Mensor_6100" baud="57600" class="DSMSerialSensor" databits="8" parity="none" stopbits="1">
 	
 
@@ -1244,6 +1255,10 @@
                 </variable>
 	    </sample>
         </serialSensor>
+
+        <serialSensor IDREF="DewPointer" devicename="/dev/ttyS6" id="120" suffix="_DPL"/>
+        <serialSensor IDREF="DewPointer" devicename="/dev/ttyS7" id="130" suffix="_DPR"/>
+<!--
         <serialSensor IDREF="DewPointer" devicename="/dev/ttyS6" id="120">
 	      <sample id="1">
 	        <variable longname="Dew/Frost Point Balance, Fuselage Left" name="DPLB" units="unk"/>
@@ -1258,6 +1273,7 @@
                 <variable longname="Dew/Frost Point TEC, Fuselage Right" name="DPRTEC" units="unk"/>
 	    </sample>
         </serialSensor>
+-->
         <output class="RawSampleOutputStream">
             <socket type="mcrequest"/>
         </output>
@@ -1313,22 +1329,22 @@
             <sample id="1" rate="100">
                 <parameter name="filter" type="string" value="boxcar"/>
                 <parameter name="numpoints" type="int" value="5"/>
-                <variable longname="Total Temperature, Deiced Left, Rosemount" name="TTFH2" units="V">
+                <variable longname="Total Temperature, Deiced Left, Rosemount" name="RTFH2" units="V">
                     <parameter name="gain" type="float" value="4"/> 
                     <parameter name="bipolar" type="bool" value="false"/>
                     <poly coefs="-99.251 29.869 -0.4873" units="deg_C"/>   
                 </variable>
-                <variable longname="Total Temperature, Deiced Left, Rosemount" name="TTFH1" units="V">
+                <variable longname="Total Temperature, Deiced Left, Rosemount" name="RTFH1" units="V">
                     <parameter name="gain" type="float" value="4"/> 
                     <parameter name="bipolar" type="bool" value="false"/>
                     <poly coefs="-101.3 30.254 -0.4678" units="deg_C"/>  
                 </variable>
-                <variable longname="Total Temperature, Deiced Right, HARCO" name="TTHR2" units="V">
+                <variable longname="Total Temperature, Deiced Right, HARCO" name="RTHR2" units="V">
                     <parameter name="gain" type="float" value="4"/> 
                     <parameter name="bipolar" type="bool" value="false"/>
                     <poly coefs="-91.787 26.82 -0.0967" units="deg_C"/>  
                 </variable>
-                <variable longname="Total Temperature, Deiced Right, HARCO" name="TTHR1" units="V">
+                <variable longname="Total Temperature, Deiced Right, HARCO" name="RTHR1" units="V">
                     <parameter name="gain" type="float" value="4"/> 
                     <parameter name="bipolar" type="bool" value="false"/>
                     <poly coefs="-91.125 26.524 -0.0881" units="deg_C"/>  
