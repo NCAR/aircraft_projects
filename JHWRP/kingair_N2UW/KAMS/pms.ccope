@@ -1,0 +1,414 @@
+      SUBROUTINE PMS (ISTAT,TIM1,TASAV) 
+c....... CCOPE version for Masscomp:
+      implicit integer*2 (I-N)
+      COMMON IBUF(2050),NWD,IWD,IYR,IMO,IDY,IHR,IMIN,ISEC,
+     A       MSEC, IRNGA, IRNGB, IRATE, IPROBE, 
+     A       IAOVLD, IBOVLD, IX, IY, IA, IEDGE, JEDGE, NGAP, ITMWRD(2), 
+     A       I2DDP, IERR, ISPACE, 
+     B       DECL, ISLOW, NREC, NFILE, LU,
+     B       VALUE(64), PVALUE(64), IPRAM(5)
+      integer*2 iand
+c....... arrays to save time and word index, each image, to get times
+      dimension tx(500),iwx(500)
+      character*128 stline
+      DIMENSION BINSIZ(4),NSZI(20),NSZW(20),SZL(20),JVALUE(128),SZLP(20)
+      DIMENSION IXS(2),IYS(2),IAS(2),IEDGES(2),JEDGES(2),NGAPS(2) 
+      DIMENSION SVCOR(6)
+      DIMENSION NFCLS(6)
+      DIMENSION TIMST(2)
+      DIMENSION ICON(40)
+      DIMENSION IASP(150),IONED(150)
+      EQUIVALENCE (IASP,IBUF(1001)), (IONED,IBUF(1151)) 
+      EQUIVALENCE (PVALUE,JVALUE) 
+      EQUIVALENCE (PVALUE( 2), TIME )    ,(JVALUE( 9), NICE )  ,
+     1            (PVALUE( 3), STIME )   ,(JVALUE(10), NWAT )  ,
+     2            (PVALUE( 4), ETIME )   ,(JVALUE(11), NSTREK ),
+     3            (PVALUE( 7), TAS )  ,(JVALUE(12), IOL )   , 
+     4            (PVALUE( 8), CONCI )   ,(JVALUE(88), NSZI )  ,
+     5            (PVALUE( 9), DCONCI )  ,(JVALUE(108), NSZW ) ,
+     6            (PVALUE(10), CONCW )   ,(JVALUE(128), IPROB ),
+     7            (PVALUE(11), DCONCW )  ,
+     8            (PVALUE(12), DBZI )    ,
+     9            (PVALUE(13), DBZG )    ,
+     A            (PVALUE(14), DBZW )    ,
+     B            (PVALUE(15), RRI )     ,
+     C            (PVALUE(16), RR )      ,
+     D            (PVALUE(17), AIWC )    ,
+     E            (PVALUE(18), AGWC )    ,
+     F            (PVALUE(19), ARWC )    ,
+     G            (PVALUE(20), SVOL2 )   ,
+     H            (PVALUE(21), CONCD)    ,
+     I            (PVALUE(22),ICON)       , 
+     J            (JVALUE(87), NDEPOL)
+      DATA IDR/1/ 
+      DATA IXS,IYS,IAS,IEDGES,JEDGES,NGAPS/12*0/
+      DATA SVCOR/1.5625,6.25,14.0625,25.0,39.0625,56.25/
+      DATA NFCLS/20,84,340,1364,5460,0/
+      DATA BINSIZ/3.,2.,1.,0.5/ 
+      DATA SZL/50.,100.,150.,200.,250.,300.,400.,500.,600.,800.,1000.,
+     $   1250.,1500.,2000.,2500.,3000.,4000.,5000.,6000.,10000./ 
+      DATA SZLP/200.,400.,600.,800.,1000.,1250.,1500.,1750.,2000.,2250.,
+     $   2500.,2750.,3000.,3500.,4000.,4500.,5000.,6000.,8000.,10000./
+C GRAUPEL DENSITY ASSUMED TO BE 0.5 
+      DATA DENS/0.5/
+      data frq/4.e4/
+C STATEMENT FUNCTIONS 
+      TSEC(T)=AMOD(T,100.)+60.*(AMOD(T,10000.)-AMOD(T,100.))/100. 
+     $   +3600.*(T-AMOD(T,10000.))/10000. 
+      SECT(T)=AMOD(T,60.)+(AMOD(T,3600.)-AMOD(T,60.))/60.*100.
+     $   +(T-AMOD(T,3600.))/3600.*10000.
+C 
+C 
+C     TAS=VALUE(41) 
+C.. 800423
+      TAS=TASAV 
+c     TAS=UNVRT(VALUE(41))/1000.-100. 
+      ISTAT = 0 
+      ELT=0.
+      NTW=0 
+      NICE=0
+      NWAT=0
+      AICE=0. 
+      NDEPOL=0
+      DEPOL=0.
+      DCONCI=0. 
+      DCONCW=0. 
+      WAT=0.
+      NSTREK=0
+      DBZI=0. 
+      DBZW=0. 
+      DBZG=0. 
+      AGWC=0. 
+      AIWC=0. 
+      ARWC=0. 
+      RRI=0.
+      RR=0. 
+      TELD=0. 
+C     DO 2521 I=1,40
+C2521 ICON(I)=0 
+C     DO 2100 I=1,20
+C     NSZW(I)=0 
+C2100 NSZI(I)=0 
+      CALL VMOV(0.,0,PVALUE(22),1,20) 
+      CALL VMOV(0.,0,PVALUE(44),1,20) 
+      IWD = 0 
+      NLOOP=0 
+C.. 800423 MOD TO SAVE PROPER PARAMETERS WITH TWO ALTERNATING PROBES
+      IPROB=IAND(IBUF(2),1)+1
+      IX=IXS(IPROB) 
+      IY=IYS(IPROB) 
+      IA=IAS(IPROB) 
+      IEDGE=IEDGES(IPROB) 
+      JEDGE=JEDGES(IPROB) 
+      NGAP=NGAPS(IPROB) 
+2010  CALL TWOD 
+      IF (IERR .EQ. -1) GO TO 2030
+      IF(NLOOP.NE.0) GO TO 5050 
+      TIME = 10000.0*IHR + 100*IMIN + ISEC
+      FRQ=4.E4
+      IF(IPROBE.EQ.1) FRQ=FRQ/8.
+      IPROB=IPROBE+1
+5050  NLOOP=NLOOP+1 
+      TW=UNVRT(ITMWRD)
+C CHECK THAT TIME MAKES SENSE 
+      IF(TW.LT.0.) GO TO 2030 
+      SECTST=TIMST(IPROB)+(ELT+TW)/(FRQ*TAS)
+      SECS=TSEC(TIME) 
+C     IF(SECTST.GT.SECS+2.) GO TO 2030
+      NTW=NTW+1 
+      NCLS=0
+C RECORDED TIME WITH THIS RECORD IS ACTUALLY TIME AT START OF NEXT
+C RECORD.  SO, USE SAVED TIME FROM LAST RECORD FOR START OF THIS
+C RECORD, AND SAVE TIME FROM THIS RECORD FOR USE WITH NEXT RECORD.
+2032  CONTINUE
+      ELT=ELT+TW
+c
+c....... accumulate time and iwd index for each particle
+      ix=ntw
+      if(ix.gt.500) ix=500
+      tx(ix)=tw
+      iwx(ix)=iwd
+C CLASS CODES:
+C       CLASS 0 = WATER OR UNCLASSIFIED 
+C       CLASS 1 = ICE 
+C       CLASS 2 = STREAKER, NOT INCLUDED IN CONC,LWC,ETC. 
+C       CLASS 3 = PARTICLE REJECTED FOR TOO SMALL TIME INTERVAL.
+C       CLASS 4 = ZERO-SIZE PARTICLE
+C       CLASS 5 = IMAGE WITH GAP, Y LINE ALL ZEROES.  REJECT TO 
+C                 AVOID SPLASH IMAGES.
+C       CLASS 6 = IMAGE WITH AREA LT IX*IY*.4, REJ TO AVOID = IMAGES
+C 
+      IF (NGAP .EQ. 0) GO TO 2036 
+      NSTREK=NSTREK+1 
+      NCLS=5
+      GO TO 2030
+2036  CONTINUE
+C IF TIME INCREMENT BETWEEN IMAGES CORRESPONDS TO LESS THAN 1000 SCAN 
+C LINES OR LESS THAN 2.5 CM, REJECT AS CLASS 3
+      TESTM=FRQ/40. 
+      IF(IPROBE.EQ.1) TESTM=TESTM/50. 
+      IF(TW.GE.TESTM) GO TO 2023
+      NCLS=3
+      NSTREK=NSTREK+1 
+      GO TO 2030
+ 2023 CONTINUE
+C 
+C REJECT STREAKERS
+      IF(IY.GT.24) GO TO 2021 
+      IF(IX.GE.6*IY) GO TO 2621 
+C CONSIDER REJECTING LESS ELONGATED IMAGES AS STREAKERS IF NOT AT EDGE
+      IF(IEDGE+JEDGE.GT.0.AND.IY.GT.6) GO TO 2021 
+      IF(IX.LE.3*IY) GO TO 2021 
+C THIS IS ASSUMED TO BE A STREAKER, AND NOT COUNTED 
+2621  CONTINUE
+      NCLS=2
+      NSTREK=NSTREK+1 
+      GO TO 2030
+2021  CONTINUE
+      IF(IA.GT.0) GO TO 2220
+      NCLS=4
+      NSTREK=NSTREK+1 
+      GO TO 2030
+2220  CONTINUE
+C TRY TO REJECT SMALL AREA/XY IMAGES, TO GET RID OF = IMAGES
+      IF(IA.GT.IX*4/10*IY) GO TO 2221 
+      NCLS=6
+      NSTREK=NSTREK+1 
+      GO TO 2030
+2221  CONTINUE
+      AFACTR=32./(32.+IX) 
+      IMAX=IX 
+      IF(IY.GT.IX) IMAX=IY
+      IF(IMAX.GT.6) GO TO 2070
+      IF(IPROBE.EQ.1) GO TO 2070
+C SUPPRESS THE CORRECTION FOR SMALL SIZE PARTICLES
+C     AFACTR=AFACTR*61./SVCOR(IMAX) 
+2070  CONTINUE
+C ICE-WATER TEST HERE 
+C ASSUME IMPOSSIBLE TO TELL FOR SMALL AREAS 
+      IF(IA.LT.50) GO TO 2022 
+      ITEST=3*IX/4*IY 
+      IF(IX.GT.200) GO TO 2024
+      IF(IA.GT.ITEST) GO TO 2022
+2024  CONTINUE
+C ASSUME TO BE ICE
+      NCLS=1
+2026  AICE=AICE+AFACTR
+      IF(I2DDP.EQ.0) GO TO 759
+      DEPOL=DEPOL+AFACTR
+      NDEPOL=NDEPOL+1 
+759   CONTINUE
+      INX=TELD+1. 
+      IF(INX.LT.1) INX=1
+      IF(INX.GT.40) INX=40
+      ICON(INX)=ICON(INX)+1 
+      DCONCI=DCONCI+AFACTR**2 
+      NICE=NICE+1 
+      D=25.E-4*IX 
+      IF(IPROBE.EQ.1) D=200.E-4*IX
+C NOTE, USING MASS RELATIONSHIP FOR C1G CRYSTAL 
+      AMM=0.0725*D**2.778 
+      AIWC=AIWC+AMM*AFACTR
+      D6=D**6 
+C AGWC=4.189*D**3*0.5/8.
+      AGWC=AGWC+4.189*D**3*DENS/8.*AFACTR 
+C Z(ICE)**2/Z(WATER)**2*(DENSITY OF ICE)**2=0.0529
+C (IF DENS=0.5) 
+      DBZG=DBZG+0.212*DENS**2*D6*AFACTR 
+      D6=3.648*AMM**2 
+C Z(ICE)**2/Z(WATER)**2=0.212 
+      DBZI=DBZI+D6*0.212*AFACTR 
+C TERMINAL VELOCITY IN CM/SEC, ASSUMING GRAUPEL 
+      VT=FALLV(D,DENS)
+      RRI=RRI+4.189*D**3*DENS/8.*VT*AFACTR
+      DD=D*1.E4 
+      IF(IPROBE.EQ.1) GO TO 2330
+      DO 2320 I=1,19
+      IF(DD.LE.SZL(I)) GO TO 2321 
+2320  CONTINUE
+      I=20
+2321  NSZI(I)=NSZI(I)+1 
+      GO TO 2030
+2330  DO 2331 I=1,19
+      IF(DD.LE.SZLP(I)) GO TO 2322
+2331  CONTINUE
+      I=20
+2322  NSZI(I)=NSZI(I)+1 
+      GO TO 2030
+2022  CONTINUE
+C ASSUME WATER (OR GRAUPEL) 
+      WAT=WAT+AFACTR
+      DCONCW=DCONCW+AFACTR**2 
+      NWAT=NWAT+1 
+      D=25.E-4*IX 
+      IF(IPROBE.EQ.1) D=200.E-4*IX
+      ARWC=ARWC+0.5236*D**3*AFACTR
+      D6=D**6 
+      DBZW=DBZW+D6*AFACTR 
+      VT=FALLV(D,1.)
+      RR=RR+0.5236*D**3*VT*AFACTR 
+      DD=D*1.E4 
+      IF(IPROBE.EQ.1) GO TO 2041
+      DO 2027 I=1,19
+      IF(DD.LE.SZL(I)) GO TO 2028 
+2027  CONTINUE
+      I=20
+2028  CONTINUE
+      NSZW(I)=NSZW(I)+1 
+C ALSO, ACCUMULATE SUMS ASSUMING ALL OBJECTS ARE ICE
+      GO TO 2026
+2041  DO 2042 I=1,19
+      IF(DD.LE.SZLP(I)) GO TO 2043
+2042  CONTINUE
+      I=20
+2043  NSZW(I)=NSZW(I)+1 
+      GO TO 2026
+2030  TELD=TELD+TW/(FRQ*TAS)
+c     IF(NCLS.GT.1) IBUF(IWD-4)=NFCLS(NCLS-1) 
+c     IF(I2DDP.NE.0) IBUF(IWD-5)=0
+      IF (IWD .LT. NWD) GO TO 2010
+C 
+C 
+C END OF RECORD 
+2110  CONTINUE
+      IDR=-1
+      IF(NTW.GT.0) GO TO 2115 
+c     IF(IPRAM(4).NE.0) CALL DRW2D(IBUF(3)) 
+      CALL DRW2D(IBUF(3)) 
+      WRITE(6,112) IYR,IMO,IDY,STME,ETME,IPROB,IOL,NICE,NWAT,NSTREK 
+      ISTAT = -1
+      RETURN
+C CALCULATE CONCENTRATION 
+2115  IF(TAS.LE.0.) TAS=1.E10 
+      SVOL2=0.0488*(ELT+.0001)/4.E4 
+      IF(IPROBE.EQ.1) SVOL2=1.709*(ELT+.0001)/5000. 
+      CONCI=AICE/SVOL2
+      CONCW=WAT/SVOL2 
+      CONCD=DEPOL/SVOL2 
+      ELSEC=ELT/(FRQ*TAS) 
+      if(aice.gt.0.) then
+         DCONCI=SQRT(DCONCI+.0001)/AICE*CONCI
+      else
+         dconci=0.
+      endif
+      if(wat.gt.0.) then
+         DCONCW=SQRT(DCONCW+.0001)/WAT*CONCW 
+      else
+         dconcw=0.
+      endif
+      DBZI=DBZI*1.E9/SVOL2+1.E-9
+      DBZW=DBZW*1.E9/SVOL2+1.E-9
+      DBZG=DBZG*1.E9/SVOL2+1.E-9
+C RAIN RATE IN MM/HR
+      RRI=RRI*36./SVOL2 
+      RR=RR*36./SVOL2 
+      AGWC=AGWC/SVOL2*1.E3
+      AIWC=AIWC/SVOL2*1.E3
+      ARWC=ARWC/SVOL2*1.E3
+      DBZI=10.*ALOG10(DBZI)
+      DBZW=10.*ALOG10(DBZW)
+      DBZG=10.*ALOG10(DBZG)
+      ETIME=TIME+MSEC/1000. 
+      TIMST(IPROB)=TSEC(ETIME)
+      STIME=SECT(TIMST(IPROB)-ELSEC)
+      tmx=timst(iprob)-elsec
+      do 979 i=1,ntw
+      ttt=tmx
+      tmx=tmx+tx(i)/(frq*tas)
+      tx(i)=sect(ttt)
+979   continue
+      PVALUE(1)=VALUE(1)
+c     PVALUE(1)=UNVRT(VALUE(1)) 
+      PVALUE(2)=TIME
+      PVALUE(3)=STIME*100.
+      PVALUE(4)=ETIME*100.
+      IOL=IAOVLD
+      IF(IPROBE.EQ.1) IOL=IBOVLD
+      STME=STIME/100. 
+      ETME=ETIME/100. 
+      CALL DRW2D(IBUF(3)) 
+c....... label them with min:sec
+      do 978 i=1,ntw
+      X=MOD(iwx(i)-1,512)/2
+      idely=(iwx(i)-1)/512
+      yy=200.-40.*idely
+      ims=amod(tx(i),10000.)
+      write(stline,'(i4)') ims
+      call pwrit(x-2.,yy-31.,stline,4,6,90,-1)
+978   continue
+      WRITE(6,112) IYR,IMO,IDY,STME,ETME,IPROB,IOL,NICE,NWAT,NSTREK,
+     $   NDEPOL,AICE,WAT,CONCI,CONCW,CONCD,DBZG,DBZI,DBZW,RRI, 
+     $   RR,AIWC,ARWC,ELSEC,TAS,SVOL2 
+112   FORMAT(1X,3I2,2F10.2,2I2,4I3,2F5.0,F6.1,f6.1,F5.1,3F4.0,2F5.1, 
+     $   2F5.2, 
+     $   F6.2,F6.1,F6.1)
+      write(stline,113)
+113   format("  date   stime      etime   P O  i  w rj dpl ni' ",
+     $   " wat' conci concw cncd ")
+      call pwrit(128.,40.,stline,70,8,0,0)
+      WRITE(stline,112) IYR,IMO,IDY,STME,ETME,IPROB,IOL,NICE,NWAT,
+     $   NSTREK,
+     $   NDEPOL,AICE,WAT,CONCI,CONCW,CONCD
+      call pwrit(128.,30.,stline,70,8,0,0)
+      write(stline,114)
+114   format(" dBg dBi dBw rri  rrw  iwc  rwc  elsec  tas  svol ")
+      call pwrit(128.,20.,stline,50,8,0,0)
+      write(stline,'(3f4.0,2f5.1,2f5.2,f6.2,2f6.1)') DBZG,DBZI,DBZW,RRI, 
+     $   RR,AIWC,ARWC,ELSEC,TAS,SVOL2 
+      call pwrit(128.,10.,stline,50,8,0,0)
+      IPROB = IPROBE + 1
+2520  AMSEC=MSEC/1000.
+      call frame
+      IDR=-1
+      RETURN
+      END 
+C.....TERMINAL FALL SPEED OF RAINDROPS
+      FUNCTION FALLV(DD,RHO)
+C.....INPUT:  DD=DIAMETER, RHO=PARTICLE DENSITY, T,P=AIR TEMP AND PR
+C.....ALL UNITS ARE CGS EXCEPT PRESSURE, WHICH ENTERS IN MB.
+C.....IN PARTICULAR, OUTPUT FALLV IS CM/S 
+      DIMENSION B(7),C(6) 
+      data t/-10./,p/600./
+      DATA VISC0/1.718E-4/,SIGMA0/75.7/ 
+      DATA B/-0.318657E1,0.992696,-0.153193E-2,-0.987059E-3,
+     $   -0.578878E-3,0.855176E-4,-0.327815E-5/ 
+      DATA C/-0.500015E1,0.523778E1,-0.204914E1,0.475294, 
+     $   -0.542819E-1,0.238449E-2/
+      A=DD/2. 
+      TA=T+273.15 
+      DENS=P*1.E3*28.9644/(8.314E7*TA)
+      VISC=VISC0+0.0049E-4*T
+      IF(T.LT.0.) VISC=VISC-1.2E-9*T**2 
+      SIGMA=SIGMA0-0.154*T
+C.....THERE ARE TWO REGIMES, SEPARATED AT 1 MM DIAMETER 
+C.....SEPARATION IS DUE TO DEFORMATION OF DROP FROM SPHERICAL 
+C.....   AT SIZES LARGER THAN 1 MM
+      IF(A.GT.500.E-4) GO TO 500
+C.....REGIME I:  DIAMETER SMALLER THAN 1 MM 
+      CDN2=32.*A**3*(RHO-DENS)*DENS*980.665/(3.*VISC**2)
+      X=ALOG(CDN2)
+      Y=B(1)
+      DO 10 I=1,6 
+      Y=Y+B(I+1)*X**I 
+10    CONTINUE
+C     WRITE(14,103) Y 
+103   FORMAT("Y1=",E16.8) 
+      RE=EXP(Y) 
+      FALLV=VISC*RE/(2.*DENS*A) 
+      RETURN
+C 
+C.....REGIME II:  DIAMETER LARGER THAN 1000 UM
+500   CONTINUE
+      BO=980.665*(RHO-DENS)*A**2/SIGMA
+      PP=SIGMA**3*DENS**2/(VISC**4*980.665*(RHO-DENS))
+      X=ALOG(16./3.*BO*PP**0.166666)
+      Y=C(1)
+      DO 510 I=1,5
+      Y=Y+C(I+1)*X**I 
+510   CONTINUE
+C     WRITE(14,104) Y 
+104   FORMAT("Y2=",E16.8) 
+      RE=PP**0.166666*EXP(Y)
+      FALLV=VISC*RE/(2.*DENS*A) 
+      RETURN
+      END 

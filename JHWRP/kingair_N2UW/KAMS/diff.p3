@@ -1,0 +1,379 @@
+1,3c1,3
+<       SUBROUTINE KCALC
+< c........,&dOHAWAII VERSION 1<850812.1738>       
+<       implicit integer*2 (I-N)
+---
+> FTN77 
+>       SUBROUTINE KCALC ,&dOHAWAII VERSION 1<850812.1738>       
+> C 
+29c29
+< C....... replace with single array and airspeed formula (RAF probe) 
+---
+> C....... replace with single array and airspeed formula (RAF probe)
+74,79c74,78
+< c....... following commented; originally, just to save space
+< c     EQUIVALENCE (ALPHAA,IBUF(1600)), (BETAA,IBUF(1620)),
+< c    $  (GA,IBUF(1640)), (PITCHA,IBUF(1660)), (ROLLA,IBUF(1680)), 
+< c    $  (WWA,IBUF(1700)), (TASA,IBUF(1720)), (TRFA,IBUF(1740)), 
+< c    $  (AIASA,IBUF(1760)),(PMBA,IBUF(1780)),(PMB2A,IBUF(1800)) 
+< c     EQUIVALENCE (COUNT,IBUF(1820))
+---
+>       EQUIVALENCE (ALPHAA,IBUF(1600)), (BETAA,IBUF(1620)),
+>      $  (GA,IBUF(1640)), (PITCHA,IBUF(1660)), (ROLLA,IBUF(1680)), 
+>      $  (WWA,IBUF(1700)), (TASA,IBUF(1720)), (TRFA,IBUF(1740)), 
+>      $  (AIASA,IBUF(1760)),(PMBA,IBUF(1780)),(PMB2A,IBUF(1800)) 
+>       EQUIVALENCE (COUNT,IBUF(1820))
+83a83
+> C 
+135c135
+<      $              (AVALUE(11),TW1), 
+---
+>      $              (AVALUE(11),TW1),
+215c215
+<       DATA C3/1.2, 2.9, 4.8, 8.3, 11.5, 13.4, 15.3, 18.9, 22.2, 25.9, 
+---
+>       DATA C3/1.2, 2.9, 4.8, 8.3, 11.5, 13.4, 15.3, 18.9, 22.2, 25.9,
+288c288
+<       DATA XL1/3.8/,XL2/4.2/                   ! lengths of King probe elements 
+---
+>       DATA XL1/3.8/,XL2/4.2/                   ! lengths of King probe elements
+300,302c300,301
+<       IUNP(J)=IAND(J,o'70000')/o'10000'*1000+IAND(J,o'7400')/o'400'*100 
+<      $   +IAND(J,o'360')/o'20'*10+IAND(J,o'17')
+<      $   +IAND(J,o'100000')/o'100000'*8000
+---
+>       IUNP(J)=IAND(J,70000B)/10000B*1000+IAND(J,7400B)/400B*100 
+>      .   +IAND(J,360B)/20B*10+IAND(J,17B)+IAND(J,100000B)/100000B*8000
+305a305
+> C 
+309c309
+<           TWIRE1=403. 
+---
+>           TWIRE1=403.
+311c311
+<           TWO31=2.1474836E9              !2**31 
+---
+>           TWO31=2.147483648E9            !2**31 
+351c351
+< 10    CALL FLTA(IALOG(7,1),31,10,COUNT(1,1))   
+---
+> 10    CALL FLT(IALOG(7,1),31,10,COUNT(1,1))   
+401c401
+<       TFP=0.023778*AV(IALOG(13,1),31,10)-47.8 
+---
+>       TFP=0.023778*AV(IALOG(13,1),31,10)-47.8
+418,421c418,421
+<       IF (IDME .GT. o'7777') IDIGIT = 0 
+<       JDIGIT = 15 - (IAND(IDME,o'7400')/256)
+<       KDIGIT = 15 - (IAND(IDME,o'360')/16) 
+<       LDIGIT = 15 - IAND(IDME,o'17')
+---
+>       IF (IDME .GT. 007777B) IDIGIT = 0 
+>       JDIGIT = 15 - (IAND(IDME,007400B)/256)
+>       KDIGIT = 15 - (IAND(IDME,000360B)/16) 
+>       LDIGIT = 15 - IAND(IDME,000017B)
+438,439c438,439
+<       CALL FLTA(IALOG(5,1),31,10,COUNT(1,1))   
+<       CALL FLTA(IALOG(6,1),31,10,COUNT(1,2))   
+---
+>       CALL FLT(IALOG(5,1),31,10,COUNT(1,1))   
+>       CALL FLT(IALOG(6,1),31,10,COUNT(1,2))   
+442c442
+<       CALL FLTA(IALOG(28,1),31,10,COUNT(1,1))  
+---
+>       CALL FLT(IALOG(28,1),31,10,COUNT(1,1))  
+455,457c455,457
+<       TOVEN=AV(IALOG(23,1),31,10)*0.02442+0.0 
+< c     IF(ABS(TOVEN-51.5).GT.1.) 
+< c    1  WRITE(6,14411)IHR,IMIN,ISEC,TOVEN 
+---
+>       TOVEN=AV(IALOG(23,1),31,10)*0.02442+0.0
+>       IF(ABS(TOVEN-51.5).GT.1.) 
+>      1  WRITE(4,14411)IHR,IMIN,ISEC,TOVEN 
+463c463
+<       CALL FLTA(IALOG(3,1),31,10,COUNT(1,1))      !DPA 
+---
+>       CALL FLT(IALOG(3,1),31,10,COUNT(1,1))      !DPA 
+467c467
+<       CALL FLTA(IALOG(4,1),31,10,COUNT(1,1))      !DPB 
+---
+>       CALL FLT(IALOG(4,1),31,10,COUNT(1,1))      !DPB 
+469c469
+<       CALL FLTA(IALOG(2,1),31,10,COUNT(1,1))                !DPR 
+---
+>       CALL FLT(IALOG(2,1),31,10,COUNT(1,1))                !DPR 
+518c518
+<       IF(IAND(INSEVT,o'200').EQ.o'200') THEN      
+---
+>       IF(IAND(INSEVT,200B).EQ.200B) THEN      
+522c522
+<       IF(IAND(INSEVT,o'100').EQ.o'100') THEN
+---
+>       IF(IAND(INSEVT,100B).EQ.100B) THEN
+524,525c524,525
+<           RALT2=-999. 
+<           GOTO 5860 
+---
+>           RALT2=-999.
+>           GOTO 5860
+533c533
+< 30    RALT2=RALT2+(IRALT-o'200')*0.07441406+1219.2*IALTCY 
+---
+> 30    RALT2=RALT2+(IRALT-200B)*0.07441406+1219.2*IALTCY 
+544c544
+<               WRITE(6,5544) IALTCY,ZTRUE,RALT2,IHR,IMIN,ISEC
+---
+>               WRITE(1,5544) IALTCY,ZTRUE,RALT2,IHR,IMIN,ISEC
+560c560
+<       DMESEL = IAND(JDME,o'360')/16 + 0.1*IAND(JDME,o'17') + 108.0
+---
+>       DMESEL = IAND(JDME,360B)/16 + 0.1*IAND(JDME,17B) + 108.0
+570,571c570,571
+<       IF(IAND(IFEVNT,o'16').EQ.o'16') FFLOW=0.
+<       IF(IAND(IFEVNT,o'200').EQ.o'200') FFLOW=0.   !zero if input valve closed
+---
+>       IF(IAND(IFEVNT,16B).EQ.16B) FFLOW=0.
+>       IF(IAND(IFEVNT,200B).EQ.200B) FFLOW=0.   !zero if input valve closed
+591c591
+<       IF(IUNP(IBUF(33)).GT.50.) TDPP=TR 
+---
+>       IF(IUNP(IBUF(33)).GT.50.) TDPP=TR
+614,615c614
+<       IF(IAND(IBUF(333),o'100000').EQ.o'100000')
+<      $   IPEVNT=IOR(IPEVNT,o'40000') 
+---
+>       IF(IAND(IBUF(333),100000B).EQ.100000B)IPEVNT=IOR(IPEVNT,40000B) 
+618c617
+<       IF(IAND(IPEVNT,o'40000').NE.0) IRECT=-1 
+---
+>       IF(IAND(IPEVNT,40000B).NE.0) IRECT=-1 
+622a622
+> C 
+799d798
+<       if(tstrob.le.0) tstrob=1
+832,833c831,832
+<       TASFF=CTAS(1) + TAS * (CTAS(2) + TAS * (CTAS(3) + TAS * CTAS(4))) 
+<       IF(IR.EQ.1) SIZE1=C3(1)*TASFF 
+---
+>       TASFF=CTAS(1) + TAS * (CTAS(2) + TAS * (CTAS(3) + TAS * CTAS(4)))
+>       IF(IR.EQ.1) SIZE1=C3(1)*TASFF
+841c840
+<       IF(IR.EQ.1) SIZE1=C3(I+1)/TASFF 
+---
+>       IF(IR.EQ.1) SIZE1=C3(I+1)/TASFF
+885c884
+< C        (note, multiplied by 100 to retain significance) 
+---
+> C        (note, multiplied by 100 to retain significance)
+888c887
+<       IF(ATEMPF.GT.32767.) ATEMPF=32767.       ! avoid overflowing 16-bit integer 
+---
+>       IF(ATEMPF.GT.32767.) ATEMPF=32767.       ! avoid overflowing 16-bit integer
+891,893c890
+<       atempf=IVALUE(96+I)*1.E5/(FF1(I)*TAS)   ! (#/(L channel)*100) 
+<       IF(ATEMPF.GT.32767.) ATEMPF=32767.       ! avoid overflowing 16-bit integer 
+<       IVALUE(96+I)=atempf
+---
+>       IVALUE(96+I)=IVALUE(96+I)*1.E5/(FF1(I)*TAS)   ! (#/(L channel)*100)
+911c908
+<       IF(IAND(IBUF(332),o'20000').NE.0) IPEVNT=IOR(IPEVNT,o'20000') 
+---
+>       IF(IAND(IBUF(332),20000B).NE.0) IPEVNT=IOR(IPEVNT,20000B) 
+913c910
+<       IF(IAND(IBUF(332),o'100000').NE.0) IPEVNT=IOR(IPEVNT,o'40000')
+---
+>       IF(IAND(IBUF(332),100000B).NE.0) IPEVNT=IOR(IPEVNT,40000B)
+917,918c914
+<       goto 97531
+< 97532 CALL VMOV(VALUE,1,AVALUE,1,64)
+---
+>       CALL VMOV(VALUE,1,AVALUE,1,64)
+921c917
+<       IF(IAND(INSEVT,o'100').EQ.o'100')GOTO 7000
+---
+>       IF(IAND(INSEVT,100B).EQ.100B)GOTO 7000
+925,931c921,927
+< c     IF(IAND(INSEVT,1).EQ.1)WRITE(6,'(1x,a6)')6HPRI-PR   
+< c     IF(IAND(INSEVT,2).EQ.2)WRITE(6,'(1x,a6)')6HAUX-PR   
+< c     IF(IAND(INSEVT,4).EQ.4)WRITE(6,'(1x,a6)')6HPLT-HD   
+< c     IF(IAND(INSEVT,8).EQ.8)WRITE(6,'(1x,a6)')6HHSI---   
+< c     IF(IAND(INSEVT,16).EQ.16)WRITE(6,'(1x,a6)')6HBAT OP   
+< c     IF(IAND(INSEVT,32).EQ.32)WRITE(6,'(1x,a6)')6HINS-MW   
+< c     IF(IAND(INSEVT,64).EQ.64)WRITE(6,'(1x,a6)')6H28-OFF   
+---
+>       IF(IAND(INSEVT,1B).EQ.1B)WRITE(4)6HPRI-PR   
+>       IF(IAND(INSEVT,2B).EQ.2B)WRITE(4)6HAUX-PR   
+>       IF(IAND(INSEVT,4B).EQ.4B)WRITE(4)6HPLT-HD   
+>       IF(IAND(INSEVT,10B).EQ.10B)WRITE(4)6HHSI---   
+>       IF(IAND(INSEVT,20B).EQ.20B)WRITE(4)6HBAT OP   
+>       IF(IAND(INSEVT,40B).EQ.40B)WRITE(4)6HINS-MW   
+>       IF(IAND(INSEVT,100B).EQ.100B)WRITE(4)6H28-OFF   
+969,970c965,966
+<       CALL GBYTES(INS(1),INS(1),4,16,16,10)
+<       CALL GBYTES(INS(21),INS(21),4,16,16,10)
+---
+>       CALL GBYTS(INS(1),INS(1),4,16,16,10)
+>       CALL GBYTS(INS(21),INS(21),4,16,16,10)
+974,975c970,971
+<       IF(KVX(I).NE.(-1) .OR. KVY(I).NE.(-1))GOTO 1331
+<       WRITE(6,11199)IHR,IMIN,ISEC,I 
+---
+>       IF(KVX(I).NE.177777B    .OR.     KVY(I).NE.177777B)GOTO 1331
+>       WRITE(4,11199)IHR,IMIN,ISEC,I 
+978c974
+< c11188 FORMAT(10O7)
+---
+> 11188 FORMAT(10O7)
+1009c1005
+<       CALL GBYTES(INS(81),INS(81),1,16,0,28) 
+---
+>       CALL GBYTS(INS(81),INS(81),1,16,0,28) 
+1012c1008
+<       INS(J)=IAND(INS(J),o'160000') 
+---
+>       INS(J)=IAND(INS(J),160000B) 
+1082c1078
+< C           for dates from 15-24 July 1985, use BTHI in place of HEAD 
+---
+> C           for dates from 15-24 July 1985, use BTHI in place of HEAD
+1085,1086c1081,1082
+<           OFFA=BTHI-(KAZ(I)*45./16384.-22.5+WAI(J)) 
+<           ENDIF 
+---
+>           OFFA=BTHI-(KAZ(I)*45./16384.-22.5+WAI(J))
+>           ENDIF
+1145c1141
+< C           for dates from 15-24 July 1985, use BTHI in place of HEAD 
+---
+> C           for dates from 15-24 July 1985, use BTHI in place of HEAD
+1149c1145
+<           ENDIF 
+---
+>           ENDIF
+1232c1228
+<      1WRITE(6,12388)IHR,IMIN,ISEC,ROLL,ROLLI(1),OFFR  
+---
+>      1WRITE(4,12388)IHR,IMIN,ISEC,ROLL,ROLLI(1),OFFR  
+1235c1231
+<      1WRITE(6,12389)IHR,IMIN,ISEC,PITCH,PITCHI(1),OFFP  
+---
+>      1WRITE(4,12389)IHR,IMIN,ISEC,PITCH,PITCHI(1),OFFP  
+1237c1233
+<       IF(ABS(DLAZ).GT.10.)WRITE(6,12390)IHR,IMIN,ISEC,
+---
+>       IF(ABS(DLAZ).GT.10.)WRITE(4,12390)IHR,IMIN,ISEC,
+1241c1237
+<       IF(ABS(DELZZZ).GT.60.)WRITE(6,30030)IHR,IMIN,ISEC,Z1,ALT2,DELZZZ  
+---
+>       IF(ABS(DELZZZ).GT.60.)WRITE(4,30030)IHR,IMIN,ISEC,Z1,ALT2,DELZZZ  
+1299,1300c1295,1296
+< c943  IF(IFBRK(IDUM).EQ.0)GO TO 942 
+< c     WRITE(LU,720) 
+---
+> D943  IF(IFBRK(IDUM).EQ.0)GO TO 942 
+> D     WRITE(LU,720) 
+1359c1355
+<      1 WRITE(6,20010)IHR,IMIN,ISEC,XN,XIV,YN,YIV  
+---
+>      1 WRITE(4,20010)IHR,IMIN,ISEC,XN,XIV,YN,YIV  
+1391c1387
+<       IF(IAND(ICEVNT,o'20').EQ.o'20') LASTEV=5
+---
+>       IF(IAND(ICEVNT,20B).EQ.20B) LASTEV=5
+1399c1395
+<       IF(IAND(IPEVNT,o'20000').NE.o'20000') GO TO 857   
+---
+>       IF(IAND(IPEVNT,20000B).NE.20000B) GO TO 857   
+1408c1404
+<       IF(IAND(IBUF(332),o'20').NE.o'20')GO TO 858 
+---
+>       IF(IAND(IBUF(332),20B).NE.20B)GO TO 858 
+1414c1410
+<       IF(IAND(IBUF(332),o'10').NE.o'10')GO TO 859 
+---
+>       IF(IAND(IBUF(332),10B).NE.10B)GO TO 859 
+1452c1448
+<       AVALUE(3)=PMB 
+---
+>       AVALUE(3)=PMB
+1455,1456d1450
+< c
+< 97531 continue
+1460c1454
+< C**************************************************************************** 
+---
+> C****************************************************************************
+1462,1468c1456,1462
+< C         CALCULATIONS: 
+< C                       TWIRE1: WYOMING PROBE WIRE TEMPERATURE = 403K 
+< C                       TWIRE2: RAF PROBE WIRE TEMPERATURE     = 403K 
+< C                       XL1   : WYOMING PROBE LENGTH           = 3.8 CM 
+< C                       XL2   : RAF PROBE LENGTH               = 4.2 CM 
+< C                       D1    : WYOMING PROBE DIAMETER         = 1.7 CM 
+< C                       D2    : RAF PROBE DIAMETER             = 1.8 CM 
+---
+> C         CALCULATIONS:
+> C                       TWIRE1: WYOMING PROBE WIRE TEMPERATURE = 403K
+> C                       TWIRE2: RAF PROBE WIRE TEMPERATURE     = 403K
+> C                       XL1   : WYOMING PROBE LENGTH           = 3.8 CM
+> C                       XL2   : RAF PROBE LENGTH               = 4.2 CM
+> C                       D1    : WYOMING PROBE DIAMETER         = 1.7 CM
+> C                       D2    : RAF PROBE DIAMETER             = 1.8 CM
+1473,1476c1467,1470
+< C 
+< C************************************************************************ 
+< 7000  WK=100./4096.*AV(IBUF(652),4,50)         !power in watts, wyoming CSIRO 
+<       WK2=10.*10.2/4096.*AV(IBUF(651),4,50)     !PMS/RAF version  
+---
+> C
+> C************************************************************************
+> 7000  WK=100./4096.*AV(IBUF(652),4,50)         !power in watts, wyoming CSIRO
+>       WK2=10.*10.2/4096.*AV(IBUF(651),4,50)     !PMS/RAF version 
+1480,1483c1474,1477
+<       RHO2=PMB*3.4838E-4/TFILM2                 !  "    "   , RAF probe 
+<       REYN1=RHO1*TAS*1.2151E5*(273.15/TFILM1)**0.79       !TAS in m/s 
+<       REYN2=RHO2*TAS*1.2866E5*(273.15/TFILM2)**0.79       !TAS in m/s 
+<       ANU1=AA1*REYN1**BB1                       !Nusselt number, UW probe 
+---
+>       RHO2=PMB*3.4838E-4/TFILM2                 !  "    "   , RAF probe
+>       REYN1=RHO1*TAS*1.2151E5*(273.15/TFILM1)**0.79       !TAS in m/s
+>       REYN2=RHO2*TAS*1.2866E5*(273.15/TFILM2)**0.79       !TAS in m/s
+>       ANU1=AA1*REYN1**BB1                       !Nusselt number, UW probe
+1486c1480
+< C.....DRY=3.14159*L*K*ANU*(TWIRE-TRF) 
+---
+> C.....DRY=3.14159*L*K*ANU*(TWIRE-TRF)
+1489,1490c1483,1484
+<       XK1=2.42E-2*(398./(125.+TFILM1))*(TFILM1/273.)**1.5 
+<       XK2=2.42E-2*(398./(125.+TFILM2))*(TFILM2/273.)**1.5 
+---
+>       XK1=2.42E-2*(398./(125.+TFILM1))*(TFILM1/273.)**1.5
+>       XK2=2.42E-2*(398./(125.+TFILM2))*(TFILM2/273.)**1.5
+1497c1491
+<       CLWC=(WK-DRY1)/(TAS*(2.3E6+4.22E3*(TBOIL-TRF)))*1.316E7 
+---
+>       CLWC=(WK-DRY1)/(TAS*(2.3E6+4.22E3*(TBOIL-TRF)))*1.316E7
+1501c1495
+< C     WRITE(1,1942) WK,WK2,DRY1,DRY2,TWIRE1,TWIRE2,CLWC,CLWCP 
+---
+> C     WRITE(1,1942) WK,WK2,DRY1,DRY2,TWIRE1,TWIRE2,CLWC,CLWCP
+1509c1503
+< C..      adjusted properly out-of-cloud.) 
+---
+> C..      adjusted properly out-of-cloud.)
+1512c1506
+<       IF(TAS.LT.50.) GOTO 838 
+---
+>       IF(TAS.LT.50.) GOTO 838
+1517c1511
+<           IF(WK.GT.4.)      
+---
+>           IF(WK.GT.4.)     
+1519,1520c1513,1514
+<           IF(WK2.GT.4.) 
+<      $        TWIRE2=0.95*TWIRE2+0.05*(TRF+WK2*(TWIRE2-TRF)/DRY2) 
+---
+>           IF(WK2.GT.4.)
+>      $        TWIRE2=0.95*TWIRE2+0.05*(TRF+WK2*(TWIRE2-TRF)/DRY2)
+1526a1521
+>       END$

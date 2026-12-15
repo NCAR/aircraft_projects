@@ -1,0 +1,442 @@
+1,3c1,4
+<       SUBROUTINE KCALC
+< c........,&dOHAWAII VERSION 1<850812.1738>       
+<       implicit integer*2 (I-N)
+---
+> FTN77 
+>       SUBROUTINE KCALC (NDCB,NFLNAM)
+> C....... REVISION OF HAWAII KCALC FOR HIGH-RATE PROCESSING
+> C 
+50a52,54
+> C....... ARRAYS FOR HIGH-RATE PROCESSING
+>       DIMENSION NDCB(144),NFLNAM(3),HRBUF(64),IRBUF(128)
+>       DIMENSION HWSPD(10),HWDIRN(10),WWI(10)
+53a58
+>       EQUIVALENCE (IRBUF,HRBUF) 
+74,79c79,83
+< c....... following commented; originally, just to save space
+< c     EQUIVALENCE (ALPHAA,IBUF(1600)), (BETAA,IBUF(1620)),
+< c    $  (GA,IBUF(1640)), (PITCHA,IBUF(1660)), (ROLLA,IBUF(1680)), 
+< c    $  (WWA,IBUF(1700)), (TASA,IBUF(1720)), (TRFA,IBUF(1740)), 
+< c    $  (AIASA,IBUF(1760)),(PMBA,IBUF(1780)),(PMB2A,IBUF(1800)) 
+< c     EQUIVALENCE (COUNT,IBUF(1820))
+---
+>       EQUIVALENCE (ALPHAA,IBUF(1600)), (BETAA,IBUF(1620)),
+>      $  (GA,IBUF(1640)), (PITCHA,IBUF(1660)), (ROLLA,IBUF(1680)), 
+>      $  (WWA,IBUF(1700)), (TASA,IBUF(1720)), (TRFA,IBUF(1740)), 
+>      $  (AIASA,IBUF(1760)),(PMBA,IBUF(1780)),(PMB2A,IBUF(1800)) 
+>       EQUIVALENCE (COUNT,IBUF(1820))
+83a88
+> C 
+300,302c305,306
+<       IUNP(J)=IAND(J,o'70000')/o'10000'*1000+IAND(J,o'7400')/o'400'*100 
+<      $   +IAND(J,o'360')/o'20'*10+IAND(J,o'17')
+<      $   +IAND(J,o'100000')/o'100000'*8000
+---
+>       IUNP(J)=IAND(J,70000B)/10000B*1000+IAND(J,7400B)/400B*100 
+>      .   +IAND(J,360B)/20B*10+IAND(J,17B)+IAND(J,100000B)/100000B*8000
+305a310
+> C 
+311c316
+<           TWO31=2.1474836E9              !2**31 
+---
+>           TWO31=2.147483648E9            !2**31 
+351c356
+< 10    CALL FLTA(IALOG(7,1),31,10,COUNT(1,1))   
+---
+> 10    CALL FLT(IALOG(7,1),31,10,COUNT(1,1))   
+418,421c423,426
+<       IF (IDME .GT. o'7777') IDIGIT = 0 
+<       JDIGIT = 15 - (IAND(IDME,o'7400')/256)
+<       KDIGIT = 15 - (IAND(IDME,o'360')/16) 
+<       LDIGIT = 15 - IAND(IDME,o'17')
+---
+>       IF (IDME .GT. 007777B) IDIGIT = 0 
+>       JDIGIT = 15 - (IAND(IDME,007400B)/256)
+>       KDIGIT = 15 - (IAND(IDME,000360B)/16) 
+>       LDIGIT = 15 - IAND(IDME,000017B)
+438,439c443,444
+<       CALL FLTA(IALOG(5,1),31,10,COUNT(1,1))   
+<       CALL FLTA(IALOG(6,1),31,10,COUNT(1,2))   
+---
+>       CALL FLT(IALOG(5,1),31,10,COUNT(1,1))   
+>       CALL FLT(IALOG(6,1),31,10,COUNT(1,2))   
+442c447
+<       CALL FLTA(IALOG(28,1),31,10,COUNT(1,1))  
+---
+>       CALL FLT(IALOG(28,1),31,10,COUNT(1,1))  
+456,457c461,462
+< c     IF(ABS(TOVEN-51.5).GT.1.) 
+< c    1  WRITE(6,14411)IHR,IMIN,ISEC,TOVEN 
+---
+>       IF(ABS(TOVEN-51.5).GT.1.) 
+>      1  WRITE(4,14411)IHR,IMIN,ISEC,TOVEN 
+463c468
+<       CALL FLTA(IALOG(3,1),31,10,COUNT(1,1))      !DPA 
+---
+>       CALL FLT(IALOG(3,1),31,10,COUNT(1,1))      !DPA 
+467c472
+<       CALL FLTA(IALOG(4,1),31,10,COUNT(1,1))      !DPB 
+---
+>       CALL FLT(IALOG(4,1),31,10,COUNT(1,1))      !DPB 
+469c474
+<       CALL FLTA(IALOG(2,1),31,10,COUNT(1,1))                !DPR 
+---
+>       CALL FLT(IALOG(2,1),31,10,COUNT(1,1))                !DPR 
+518c523
+<       IF(IAND(INSEVT,o'200').EQ.o'200') THEN      
+---
+>       IF(IAND(INSEVT,200B).EQ.200B) THEN      
+522c527
+<       IF(IAND(INSEVT,o'100').EQ.o'100') THEN
+---
+>       IF(IAND(INSEVT,100B).EQ.100B) THEN
+533c538
+< 30    RALT2=RALT2+(IRALT-o'200')*0.07441406+1219.2*IALTCY 
+---
+> 30    RALT2=RALT2+(IRALT-200B)*0.07441406+1219.2*IALTCY 
+544c549
+<               WRITE(6,5544) IALTCY,ZTRUE,RALT2,IHR,IMIN,ISEC
+---
+>               WRITE(1,5544) IALTCY,ZTRUE,RALT2,IHR,IMIN,ISEC
+560c565
+<       DMESEL = IAND(JDME,o'360')/16 + 0.1*IAND(JDME,o'17') + 108.0
+---
+>       DMESEL = IAND(JDME,360B)/16 + 0.1*IAND(JDME,17B) + 108.0
+570,571c575,576
+<       IF(IAND(IFEVNT,o'16').EQ.o'16') FFLOW=0.
+<       IF(IAND(IFEVNT,o'200').EQ.o'200') FFLOW=0.   !zero if input valve closed
+---
+>       IF(IAND(IFEVNT,16B).EQ.16B) FFLOW=0.
+>       IF(IAND(IFEVNT,200B).EQ.200B) FFLOW=0.   !zero if input valve closed
+614,615c619
+<       IF(IAND(IBUF(333),o'100000').EQ.o'100000')
+<      $   IPEVNT=IOR(IPEVNT,o'40000') 
+---
+>       IF(IAND(IBUF(333),100000B).EQ.100000B)IPEVNT=IOR(IPEVNT,40000B) 
+618c622
+<       IF(IAND(IPEVNT,o'40000').NE.0) IRECT=-1 
+---
+>       IF(IAND(IPEVNT,40000B).NE.0) IRECT=-1 
+622a627
+> C 
+799d803
+<       if(tstrob.le.0) tstrob=1
+809c813,815
+<       TAUR = TAU2 - TAU 
+---
+> C....... NOTE ** next line changed from TAUR=TAU2-TAU on 11 Nov 85;  was
+> C                incorrect in KCALC processing for Hawaii!! 
+>       TAUR = TAU3 - TAU 
+891,893c897
+<       atempf=IVALUE(96+I)*1.E5/(FF1(I)*TAS)   ! (#/(L channel)*100) 
+<       IF(ATEMPF.GT.32767.) ATEMPF=32767.       ! avoid overflowing 16-bit integer 
+<       IVALUE(96+I)=atempf
+---
+>       IVALUE(96+I)=IVALUE(96+I)*1.E5/(FF1(I)*TAS)   ! (#/(L channel)*100) 
+911c915
+<       IF(IAND(IBUF(332),o'20000').NE.0) IPEVNT=IOR(IPEVNT,o'20000') 
+---
+>       IF(IAND(IBUF(332),20000B).NE.0) IPEVNT=IOR(IPEVNT,20000B) 
+913c917
+<       IF(IAND(IBUF(332),o'100000').NE.0) IPEVNT=IOR(IPEVNT,o'40000')
+---
+>       IF(IAND(IBUF(332),100000B).NE.0) IPEVNT=IOR(IPEVNT,40000B)
+917,918c921
+<       goto 97531
+< 97532 CALL VMOV(VALUE,1,AVALUE,1,64)
+---
+>       CALL VMOV(VALUE,1,AVALUE,1,64)
+921c924
+<       IF(IAND(INSEVT,o'100').EQ.o'100')GOTO 7000
+---
+>       IF(IAND(INSEVT,100B).EQ.100B)GOTO 7000
+925,931c928,934
+< c     IF(IAND(INSEVT,1).EQ.1)WRITE(6,'(1x,a6)')6HPRI-PR   
+< c     IF(IAND(INSEVT,2).EQ.2)WRITE(6,'(1x,a6)')6HAUX-PR   
+< c     IF(IAND(INSEVT,4).EQ.4)WRITE(6,'(1x,a6)')6HPLT-HD   
+< c     IF(IAND(INSEVT,8).EQ.8)WRITE(6,'(1x,a6)')6HHSI---   
+< c     IF(IAND(INSEVT,16).EQ.16)WRITE(6,'(1x,a6)')6HBAT OP   
+< c     IF(IAND(INSEVT,32).EQ.32)WRITE(6,'(1x,a6)')6HINS-MW   
+< c     IF(IAND(INSEVT,64).EQ.64)WRITE(6,'(1x,a6)')6H28-OFF   
+---
+>       IF(IAND(INSEVT,1B).EQ.1B)WRITE(4)6HPRI-PR   
+>       IF(IAND(INSEVT,2B).EQ.2B)WRITE(4)6HAUX-PR   
+>       IF(IAND(INSEVT,4B).EQ.4B)WRITE(4)6HPLT-HD   
+>       IF(IAND(INSEVT,10B).EQ.10B)WRITE(4)6HHSI---   
+>       IF(IAND(INSEVT,20B).EQ.20B)WRITE(4)6HBAT OP   
+>       IF(IAND(INSEVT,40B).EQ.40B)WRITE(4)6HINS-MW   
+>       IF(IAND(INSEVT,100B).EQ.100B)WRITE(4)6H28-OFF   
+969,970c972,973
+<       CALL GBYTES(INS(1),INS(1),4,16,16,10)
+<       CALL GBYTES(INS(21),INS(21),4,16,16,10)
+---
+>       CALL GBYTS(INS(1),INS(1),4,16,16,10)
+>       CALL GBYTS(INS(21),INS(21),4,16,16,10)
+974,975c977,978
+<       IF(KVX(I).NE.(-1) .OR. KVY(I).NE.(-1))GOTO 1331
+<       WRITE(6,11199)IHR,IMIN,ISEC,I 
+---
+>       IF(KVX(I).NE.177777B    .OR.     KVY(I).NE.177777B)GOTO 1331
+>       WRITE(4,11199)IHR,IMIN,ISEC,I 
+978c981
+< c11188 FORMAT(10O7)
+---
+> 11188 FORMAT(10O7)
+1009c1012
+<       CALL GBYTES(INS(81),INS(81),1,16,0,28) 
+---
+>       CALL GBYTS(INS(81),INS(81),1,16,0,28) 
+1012c1015
+<       INS(J)=IAND(INS(J),o'160000') 
+---
+>       INS(J)=IAND(INS(J),160000B) 
+1202a1206
+>       WWI(I)=WI 
+1211a1216
+> C....... SAVE THESE FOR OUTPUT IN HIGH-RATE ARCHIVE FILES 
+1212a1218,1219
+>       HWSPD(I)=HWMAGI 
+>       HWDIRN(I)=HWDIRI
+1232c1239
+<      1WRITE(6,12388)IHR,IMIN,ISEC,ROLL,ROLLI(1),OFFR  
+---
+>      1WRITE(4,12388)IHR,IMIN,ISEC,ROLL,ROLLI(1),OFFR  
+1235c1242
+<      1WRITE(6,12389)IHR,IMIN,ISEC,PITCH,PITCHI(1),OFFP  
+---
+>      1WRITE(4,12389)IHR,IMIN,ISEC,PITCH,PITCHI(1),OFFP  
+1237c1244
+<       IF(ABS(DLAZ).GT.10.)WRITE(6,12390)IHR,IMIN,ISEC,
+---
+>       IF(ABS(DLAZ).GT.10.)WRITE(4,12390)IHR,IMIN,ISEC,
+1241c1248
+<       IF(ABS(DELZZZ).GT.60.)WRITE(6,30030)IHR,IMIN,ISEC,Z1,ALT2,DELZZZ  
+---
+>       IF(ABS(DELZZZ).GT.60.)WRITE(4,30030)IHR,IMIN,ISEC,Z1,ALT2,DELZZZ  
+1296c1303
+< C...    INS POSITION ROUTINE.....<850812.1738>
+---
+> C...    INS POSITION ROUTINE.....<851112.1057>
+1299,1300c1306,1307
+< c943  IF(IFBRK(IDUM).EQ.0)GO TO 942 
+< c     WRITE(LU,720) 
+---
+> D943  IF(IFBRK(IDUM).EQ.0)GO TO 942 
+> D     WRITE(LU,720) 
+1359c1366
+<      1 WRITE(6,20010)IHR,IMIN,ISEC,XN,XIV,YN,YIV  
+---
+>      1 WRITE(4,20010)IHR,IMIN,ISEC,XN,XIV,YN,YIV  
+1391c1398
+<       IF(IAND(ICEVNT,o'20').EQ.o'20') LASTEV=5
+---
+>       IF(IAND(ICEVNT,20B).EQ.20B) LASTEV=5
+1399c1406
+<       IF(IAND(IPEVNT,o'20000').NE.o'20000') GO TO 857   
+---
+>       IF(IAND(IPEVNT,20000B).NE.20000B) GO TO 857   
+1408c1415
+<       IF(IAND(IBUF(332),o'20').NE.o'20')GO TO 858 
+---
+>       IF(IAND(IBUF(332),20B).NE.20B)GO TO 858 
+1414c1421
+<       IF(IAND(IBUF(332),o'10').NE.o'10')GO TO 859 
+---
+>       IF(IAND(IBUF(332),10B).NE.10B)GO TO 859 
+1455,1456d1461
+< c
+< 97531 continue
+1524a1530,1716
+> C     RETURN
+> C 
+> C....... HIGH RATE ARCHIVE RECORD SECTION 
+> C 
+> C....... BEFORE RETURN, SAVE EVENTS NEEDED: 
+>       IF(IAND(IBUF(332),20000B).NE.0) IPEVNT=IOR(IPEVNT,20000B) 
+>       IF(IAND(IBUF(332),100000B).NE.0) IPEVNT=IOR(IPEVNT,40000B)
+> C 
+> C........ THE FOLLOWING SECTION IS ADDED TO STANDARD KAMS TO PROVIDE
+> C         HIGH-RATE PROCESSING AND TO PRODUCE ARCHIVE RECORD TYPES 3-10.
+> C         TO GET KCALC FOR KAMHR, ADD THIS SECTION, ADD DIMENSION STATEMENTS
+> C         FOR NDCB(144),NFLNAM(3),HRBUF(64), AND ADD NDCB,NFLNAM TO SUB-
+> C         ROUTINE CALL AS ARGUMENTS. ADD IRBUF(128) EQUIVALENCED TO HRBUF.
+> C 
+> C....... RECORD TYPE #3:
+>       HRBUF(1)=IYR*10000.+IMO*100.+IDY  
+>       HRBUF(2)=IHR*10000.+IMIN*100.+ISEC  
+>       DO 4001 I=1,10
+>       HRBUF(2+I)=HWDIRN(I)
+>       HRBUF(12+I)=HWSPD(I)
+>       HRBUF(22+I)=WWI(I)
+>       HRBUF(32+I)=TASA(I) 
+>       HRBUF(42+I)=PMBA(I) 
+>       DELP=.02065696*IALOG(1,I)+.14880475      !cal of 841227 NCAR/RAF
+>       DELP=DELP*CIAS                           !fudge if needed 
+>       HRBUF(52+I)=(0.024409*IALOG(14,I) - 50.229 + TZERO) 
+>      $     / (1.+ALFRM*((1.+DELP/PMBA(I))**RBYCP-1.)) - TZERO   !TRM and TRF - Kelvin 
+> 4001  CONTINUE
+>       IRBUF(128)=3
+> C........ WRITE RECORD TO DISK
+>       CALL OUT(NDCB,IERR,NFLNAM,2000,1,0,11,0,HRBUF)  
+> C 
+> C....... RECORD #4: 
+> C....... LYMAN-ALPHA VAPOR DENSITY VALUES, 50/S 
+> C********BEGIN LYMAN-ALPHA ROUTINE********* 
+>       DO 4002 I=1,50
+> C....... RHOVA - vapor density from Lyman-alpha sensor
+>       VOLTS=-5.*IBUF(651+4*(I-1))/4095. 
+>       VOLTL=-2.2222 - 1.1427*VOLTS
+> C RHOLA=-806./(387.*PATH)*VOLTL-OFFSET
+>       HRBUF(I+2)=-3.90504*VOLTL 
+> 4002  CONTINUE
+> C ******END LYMAN-ALPHA ROUTINE*****
+> C.....ADD CAMBRIDGE DEW POINT MEASUREMENTS
+>       DO 4003 I=1,10
+> C....... see Hawaii instrumentation note #1: cal vs TRF, valid (0<->20C)
+>       HRBUF(52+I)=0.023778*  (IALOG(13,I))-47.8 
+> C....... if measurement < 0C, assume to be frost point
+>       IF(HRBUF(52+I).LT.0) HRBUF(52+I) = DEW(HRBUF(52+I)) 
+> 4003  CONTINUE      
+>       IRBUF(128)=4
+> C 
+>       CALL OUT(NDCB,IERR,NFLNAM,2000,1,0,11,0,HRBUF)  
+> C 
+> C....... RECORD #5
+>       DO 4004 I=1,50
+>       I5=(I+4)/5
+>       WKA=100./4096.*IBUF(652+4*(I-1))          !power in watts, wyoming CSIRO
+>       TFILM1=(TWIRE1+TRFA(I5))/2.                   !film temp., UW probe   
+>       RHO1=PMBA(I5)*3.4838E-4/TFILM1                 !air density, UW probe 
+>       REYN1=RHO1*TASA(I5)*1.2151E5*(273.15/TFILM1)**0.79       !TAS in m/s
+>       ANU1=AA1*REYN1**BB1                       !Nusselt number, UW probe 
+> C....... must subtract power required in dry air
+> C.....DRY=3.14159*L*K*ANU*(TWIRE-TRF) 
+> C.....L IS THE SENSOR LENGTH AND K IS THE COEFFICIENT OF THERMAL
+> C.....CONDUCTIVITY
+>       XK1=2.42E-2*(398./(125.+TFILM1))*(TFILM1/273.)**1.5 
+>       DRY1=3.14159*XL1*XK1*ANU1*(TWIRE1-TRFA(I5))*.01 
+>       IF(DRY1.LT.0.) DRY1=0.
+> C....... calculate liquid water content from excess power 
+> C..         (using Tboil=100C)
+>       HRBUF(I+2)=(WKA-DRY1)/(TASA(I5)*(2.3E6+4.22E3*(TBOIL-TRFA(I5))))
+>      $   *1.316E7 
+> 4004  CONTINUE
+>       DO 4005 I=1,10
+>       WCX=8.21468E-4*IALOG(21,I)-0.34091    
+>       IF(WCX.GT.20.) WCX=0.            !suppress large numbers when neg of off
+>       WCX=(WCX-AJWOFF)*150./(TASA(I)/0.51444) 
+>       HRBUF(52+I)=WCX 
+> 4005  CONTINUE
+>       IRBUF(128)=5
+>       CALL OUT(NDCB,IERR,NFLNAM,2000,1,0,11,0,HRBUF)  
+> C 
+> C....... RECORD #6
+> C....... FSSP COUNTS, 50 HZ 
+>       DO 4006 I=1,50
+>       KFS=IBUF(653+(I-1)*4) 
+>       IRBUF(I+4)=KFS-KFSZRO 
+>       KFSZRO=KFS
+> 4006  CONTINUE
+>       DO 4007 I=1,10
+>       ALWCF=0.
+>       TAS2 = TASA(I)**2 
+>       SIZE1=C0(IR,1)+C1(IR,1)*TASA(I)+C2(IR,1)*TAS2 
+> C....... for range 0 (IR=1), replace with formula for NCAR/RAF probe
+>       TASFF=CTAS(1) + TASA(I) * (CTAS(2) + TASA(I) * (CTAS(3) + TASA(I) 
+>      $   * CTAS(4)))
+>       IF(IR.EQ.1) SIZE1=C3(1)*TASFF 
+>       DO 4008 J=1,15
+>       N=IASP(J+15*(I-1))
+>       SIZE=(I+0.5)*BINSIZ(IRNGA+1)
+>       SIZW=SIZE*1.E-4 
+>       IF(IR.GT.2) GO TO 7065
+> C     SIZE=C0(IR,I)+C1(IR,I)*TAS+C2(IR,I)*TAS**2           !airspeed dep sizes
+>       SIZE=SIZE1
+>       SIZE1=C0(IR,I+1)+C1(IR,I+1)*TASA(I)+C2(IR,I+1)*TAS2 
+>       IF(IR.EQ.1) SIZE1=C3(I+1)/TASFF 
+>       SIZE=(SIZE+SIZE1)/2.
+>       SIZW=SIZE*1.E-4 
+> 7065  CONTINUE
+>       D=N/SVOL
+>       ALWCF=ALWCF+D*3.14159/6.*SIZW**3
+> 4008  CONTINUE
+>       HRBUF(32+I)=ALWCF*1.E6*FRACC*10.
+> 4007  CONTINUE
+> C....... STORE FSSP SPECTRA, CHANNELS 1-4 
+>       DO 4010 I=1,4 
+>       DO 4011 J=1,10
+> 4011  IRBUF(84+J+10*(I-1))=IASP(I+15*(J-1)) 
+> 4010  CONTINUE
+> C....... STORE SAMPLE VOLUME AND FRACC IN 31,32 
+> C....... Note that drop spectrum obtained by NSPEC*FRACC/(SVOL*0.1) 
+>       HRBUF(31)=SVOL
+>       HRBUF(32)=FRACC 
+>       IRBUF(128)=6
+>       CALL OUT(NDCB,IERR,NFLNAM,2000,1,0,11,0,HRBUF)  
+> C 
+> C....... RECORD #7
+>       DO 4012 I=5,15
+>       DO 4013 J=1,10
+> 4013  IRBUF(4+J+10*(I-5))=IASP(I+15*(J-1))
+> 4012  CONTINUE
+>       DO 4014 I=1,10
+> 4014  IRBUF(114+I)=IONED(14+15*(I-1)) 
+>       IRBUF(128)=7
+>       CALL OUT(NDCB,IERR,NFLNAM,2000,1,0,11,0,HRBUF)  
+> C 
+> C....... RECORD #8
+>       DO 4015 I=1,10
+>       HRBUF(2+I)=ALPHAA(I)
+>       HRBUF(12+I)=BETAA(I)
+>       HRBUF(22+I)=GA(I) 
+>       HRBUF(32+I)=PITCHI(I) 
+>       HRBUF(42+I)=ROLLI(I)
+> C....... save FBYSV for conversion of counts to concentration, FSSP 
+> C..      (Mod. of 11 Nov 85)
+>       J=(I-1)*15
+>       HRBUF(52+I)=1.*IONED(J+14)/JDROP(I) 
+>      $   /(1.-10.*(IONED(J+14)*(TAU2-TAU)+IONED(J+15)*TAUR))
+>      $   /(0.05076*TASA(I)) 
+>       IF(JDROP(I).LT.5) HRBUF(52+I)=2.5/(0.05076*TASA(I)) 
+> C$$$$$$$$$
+> C     VREJD=1.*JDROP(I)/IONED(J+14) 
+> C     SVLD=0.05076*TASA(I)
+> C     ACTD=IONED(J+14)*(TAU2-TAU)+(IONED(J+15)*TAUR)
+> C     ACTD=10.*ACTD 
+> C     WRITE(4,53392) HRBUF(52+I),I,J,IONED(J+14),JDROP(I),IONED(J+15),
+> C    $   TAUR,TAU2,TAU,TASA(I),SVLD,VREJD,ACTD
+> C53392 FORMAT(" HRBUF,I,J,STR,TOT,FRST,TR,T2,T,TAS,S,VRJ,A=",/,1X,E12.4,  
+> C    $   5I6,7F10.4)
+> C$$$$$$$$$
+> 4015  CONTINUE  
+>       IRBUF(128)=8
+>       CALL OUT(NDCB,IERR,NFLNAM,2000,1,0,11,0,HRBUF)    
+> C 
+> C....... RECORD #9
+> C.......  (DIFFERENT FOR HAWAII - PMS KING PROBE) 
+>       DO 4016 I=1,50
+>       I5=(I+4)/5
+>       WKA=100./4096.*IBUF(651+4*(I-1))          !power in watts, wyoming CSIRO
+>       TFILM2=(TWIRE2+TRFA(I5))/2.                   !film temp., PMS probe  
+>       RHO2=PMBA(I5)*3.4838E-4/TFILM2                 !air density, PMS probe
+>       REYN2=RHO2*TASA(I5)*1.2151E5*(273.15/TFILM2)**0.79       !TAS in m/s
+>       ANU2=AA2*REYN2**BB2                       !Nusselt number, UW probe 
+> C....... must subtract power required in dry air
+>       XK2=2.42E-2*(398./(125.+TFILM2))*(TFILM2/273.)**1.5 
+>       DRY2=3.14159*XL2*XK2*ANU2*(TWIRE2-TRFA(I5))*.01 
+>       IF(DRY2.LT.0.) DRY2=0.
+> C....... calculate liquid water content from excess power 
+> C..         (using Tboil=100C)
+>       HRBUF(I+2)=(WKA-DRY2)/(TASA(I5)*(2.3E6+4.22E3*(TBOIL-TRFA(I5))))
+>      $   *1.316E7 
+> 4016  CONTINUE
+>       DO 4017 I=1,10
+> 4017  HRBUF(52+I)=TRFA(I)-TZERO 
+>       IRBUF(128)=9
+>       CALL OUT(NDCB,IERR,NFLNAM,2000,1,0,11,0,HRBUF)  
+1526a1719,1722
+>       END$
+> ########
+>       END 
+>       END$

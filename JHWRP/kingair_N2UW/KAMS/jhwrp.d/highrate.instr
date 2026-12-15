@@ -1,0 +1,18 @@
+Instructions for running high-rate program: 
+      1.  The main program is &KAMHM.  Compile to %KAMSM. 
+      2.  The high-rate version of KCALC is &KAMHR.  Compile to %KCALC. 
+      3.  Use RU,MLLDR,LODE to load program.
+      4.  RU,KAMSH,,#,,,
+          where # is number of files to process from LU 8 
+          - will ask if you want 2D images;  must answer no.
+          - will ask name of file 
+          - will ask for time interval (format: 123450,130540)
+          - at end of # files, will ask for new tape unit and number
+              of new files to process.  Eg., 9,1 to process 1 file
+              from unit 9.  Usually, about 2 600 ft raw tapes produce 
+              enough output to exhaust available disk names (A-Z).
+      5.  Program writes output files to CR=SP. 
+      6.  Save files with CCOPY, like FCOPY but for high rate and forces
+          translation.
+      7.  To see contents of archive tape, use TLIST,MT,TR. 
+      8.  HRJOB is a sample batch job.
