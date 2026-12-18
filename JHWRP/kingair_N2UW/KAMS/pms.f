@@ -1,0 +1,536 @@
+      SUBROUTINE PMS (ISTAT,TIM1,TASAV,IDRW2D)
+C 
+C  4 JULY 1985 -- MODIFIED FOR 100 UM 2DP AND NCAR TIME WORD
+C  OCT 4, 1983----MODIFIED FOR NEW 2D REJECTION WITH STREAMS
+C 
+      implicit integer*2 (I-N)
+      COMMON IBUF(2050),NWD,IWD,IYR,IMO,IDY,IHR,IMIN,ISEC,
+     A       MSEC, IRNGA, IRNGB, IRATE, IPROBE, 
+     A       IAOVLD, IBOVLD, IX, IY, IA, IEDGE, JEDGE, NGAP,ITMWRD(2),
+     A       I2DDP, IERR, ISPACE, 
+C    $       KX(100), KY(100),
+     B       DECL, ISLOW, NREC, NFILE, LU,
+     B       VALUE(64), PVALUE(64), IPRAM(5),AVALUE(64),
+     $       JTMWRD(684)
+      integer*2 iand
+      character*128 stline
+      DIMENSION BINSIZ(4),NSZI(20),NSZW(20),SZL(20),JVALUE(128),SZLP(20)
+      DIMENSION NSZ(40) 
+      DIMENSION IXS(2),IYS(2),IAS(2),IEDGES(2),JEDGES(2),NGAPS(2) 
+      DIMENSION SVCOR(6)
+      DIMENSION NFCLS(6)
+      DIMENSION TIMST(2)
+      DIMENSION ICON(40)
+      DIMENSION IASP(150),IONED(150)
+      DIMENSION DIST(250),MREJ(9),ISPLSH(342),TMWORD(342) 
+      EQUIVALENCE (IASP,IBUF(1001)), (IONED,IBUF(1151)) 
+      EQUIVALENCE (PVALUE,JVALUE) 
+      EQUIVALENCE (PVALUE( 2), TIME )    ,(JVALUE( 9), NICE )  ,
+     1            (PVALUE( 3), STIME )   ,(JVALUE(10), NWAT )  ,
+     2            (PVALUE( 4), ETIME )   ,(JVALUE(11), NSTREK ),
+     3            (PVALUE( 7), TAS )  ,(JVALUE(12), IOL )   , 
+     4            (PVALUE( 8), CONCA )   ,(JVALUE(88), NSZI )  ,
+     +            (JVALUE(88),NSZ    ),   (JVALUE(127),NLARGE) ,
+     5            (PVALUE( 9), DCONCA )  ,(JVALUE(108), NSZW ) ,
+     6            (PVALUE(10), CONCW )   ,(JVALUE(128), IPROB ),
+     7            (PVALUE(11), DCONCW )  ,
+     9            (PVALUE(13), DBZA )    ,
+     A            (PVALUE(14), DBZW )    ,
+     B            (PVALUE(15), RRA )     ,
+     C            (PVALUE(16), RR )      ,
+     E            (PVALUE(18), AAWC )    ,
+     F            (PVALUE(19), ARWC )    ,
+     G            (PVALUE(20), SVOL2 )   ,
+     H            (PVALUE(21), CONCD)    ,
+     I            (PVALUE(22),ICON)       , 
+     J            (JVALUE(87), NDEPOL)
+      DATA ICNT/0/
+      DATA FRQ/4.e4/
+      DATA IDR/1/ 
+      DATA IXS,IYS,IAS,IEDGES,JEDGES,NGAPS/12*0/
+      DATA SVCOR/1.5625,6.25,14.0625,25.0,39.0625,56.25/
+      DATA NFCLS/20,84,340,1364,5460,0/
+      DATA BINSIZ/3.,2.,1.,0.5/ 
+C....... this version does not use SZL array, instead uses size=# elements,1-30 
+      DATA SZL/25.,50.,75.,100.,125.,150.,175.,200.,250.,300.,350.,400.,
+     $   450.,500.,550.,600.,700.,800.,900.,1000./
+      DATA SZLP/100.,200.,300.,400.,500.,600.,700.,800.,900.,1000., 
+     $   1200.,1400.,1600.,1800.,2000.,2200.,2400.,2600.,2800.,3000./ 
+C GRAUPEL DENSITY ASSUMED TO BE 0.9 
+      DATA DENS/0.9/
+C STATEMENT FUNCTIONS 
+      TSEC(T)=AMOD(T,100.)+60.*(AMOD(T,10000.)-AMOD(T,100.))/100. 
+     $   +3600.*(T-AMOD(T,10000.))/10000. 
+      SECT(T)=AMOD(T,60.)+(AMOD(T,3600.)-AMOD(T,60.))/60.*100.
+     $   +(T-AMOD(T,3600.))/3600.*10000.
+C 
+C 
+C..... use average TAS for last time period.
+C..... Note that there is an offset, because TAS is calculated and passed 
+C.     back to PMS probes, with 3 s delay between measurement and use.  This
+C.     is not compensated for.  To do this right, need to add 3 s offset by   
+C.     finding what was measured 3 s earlier and using this in TAS  
+C.     average. 
+C 
+      TAS=TASAV 
+      ISTAT = 0 
+      ELT=0.
+C     NTW=0 
+      NICE=0
+      NWAT=0
+      AICE=0. 
+      NDEPOL=0
+      DEPOL=0.
+      DCONCA=0. 
+      DCONCW=0. 
+      WAT=0.
+      NSTREK=0
+      DBZA=0. 
+      DBZW=0. 
+      DBZG=0. 
+      AGWC=0. 
+      AAWC=0. 
+      ARWC=0. 
+      RRA=0.
+      RR=0. 
+      TELD=0. 
+      NLARGE=0                       ! zeroed as part of NSZ array, below 
+C     DO 2521 I=1,40
+C2521 ICON(I)=0 
+      DO 2521 I=1,40
+ 2521 NSZ(I)=0
+C     DO 2100 I=1,20
+C     NSZW(I)=0 
+C2100 NSZI(I)=0 
+C....... zero size arrays and conc-per-second array ICON
+      CALL VMOV(0.,0,PVALUE(22),1,20) 
+      CALL VMOV(0.,0,PVALUE(44),1,20) 
+      IWD = 0 
+      NLOOP=0 
+C.. 800423 MOD TO SAVE PROPER PARAMETERS WITH TWO ALTERNATING PROBES
+      IPROB=IAND(IBUF(2),1)+1
+      IX=IXS(IPROB) 
+      IY=IYS(IPROB) 
+      IA=IAS(IPROB) 
+      IEDGE=IEDGES(IPROB) 
+      JEDGE=JEDGES(IPROB) 
+      NGAP=NGAPS(IPROB) 
+C 
+C....... This is streamer rejection routine 
+c 120 CALL STREM (ISPLSH,MSTREM)
+120   continue
+C     DO 11 I=1,128 
+C     TMWORD(I)=UNVRT(ITMWRD(2*I-1))
+C  11 WRITE(6,12) I,TMWORD(I) 
+C  12 FORMAT(X,"FROM TCALC IMAGE",I4,"   TIMER WORD =",I11) 
+C     DO 9 I=1,128
+C   9 WRITE(6,10) I,ISPLSH(I) 
+   10 FORMAT(X,"TCALC ",2I5)  
+      MREC = MREC + 1 
+C..........INITIALIZE FOR PROCESSING THE BUFFER.
+  150 IWD = 0 
+      NIMG = 0
+      IMAGE = 0 
+      TDST = 0.0
+C..........INITIALIZE TIMER WORD ACCUMULATED TIME, 2D TRUE AIR SPEED, AND 
+C..........TIME CONVERSION FACTOR FOR 2D RECORD PROCESSING. 
+      ATIME = 0.0 
+C     TAS2D = IFREQ / 40.0
+      TAS2D = 100.
+      FACTOR = 1.0 / (4.0E4*TAS2D)
+C..........SET REJECTION COUNTERS TO ZERO.
+      DO 160 I = 1, 9 
+         MREJ(I) = 0
+  160 CONTINUE
+C..........FIRST IMAGE IN THE 2D BUFFER. DON'T CHECK IF AT END. 
+C     WRITE(LU,21)  
+C  21 FORMAT(50X,"TIMWRD   IX   IY   IA") 
+      GO TO 210 
+C..........IMAGE PROCESSING LOOP.  RETURN IF AT END OF RECORD.
+  200 IF (IWD-NWD) 210, 2110, 2110
+  210 CALL TWOD 
+c        write(6,'(" iwd,nwd,ierr,image=",4i7)') iwd,nwd,ierr,image
+c        write(6,'(" ix,ia,iy,ngap=",4i7)') ix,ia,iy,ngap
+      IF(IERR .EQ. -1)GO TO 2030
+C..........CHECK TO SEE IF IMAGE CONTINUES ON NEXT RECORD.
+  220 CONTINUE
+C 220 IF (IEND) 900, 230
+      IF(IMAGE .NE. 0)GO TO 230 
+      TIME=10000.*IHR+100.*IMIN+ISEC
+      FRQ=4.E4
+C     IF(IPROBE .EQ. 1)FRQ=FRQ/8. 
+C....... FOR JHWRP, 2DP OPERATED AT 100 UM RESOLUTION 
+      IF(IPROBE .EQ. 1) FRQ=FRQ/8.
+      IPROB=IPROBE+1
+  230 IMAGE = IMAGE + 1 
+  240 IF (IMAGE-1) 260, 250, 260
+C..........GET 2D RECORD TIME.
+250   continue
+c 250 ETIME = 3600.0*IHR + 60.0*IMIN + ISEC + 1.E-3*MSEC
+c     WRITE(1,19) ETIME,IHR,IMIN,ISEC,MSEC
+c  19 FORMAT(X,"ETIME,IHR,IMIN,ISEC,MSEC =",F10.1,4I8)
+  260 TIMWRD = UNVRT (ITMWRD(1))
+C     WRITE(6,41) IMAGE,TIMWRD  
+C  41 FORMAT(X,"CALL TWOD: IMAGE =",I4,"  TIMWRD =",I15)    
+      ELT=ELT+TIMWRD
+c     write(6,'(" elt,timwrd,itmwrd=",2f15.0,su,16r2i11)')
+c    $    elt,timwrd,itmwrd
+C.
+C....... Note small problem with this processing.  For first image in 
+C        record, time in time word is time *preceding* image and hence
+C        belongs in previous record.  Elapsed time calculations uncertain 
+C        by one image interval. 
+C 
+      ATIME = ATIME + TIMWRD*FACTOR 
+C..........CHECK TO SEE IF PARTICLE IS TO BE REJECTED FOR ANY OF THE  
+C..........FOLLOWING REASONS: 
+C          1). FIRST IMAGE AFTER BUFFER OVERLOAD POINT.  TIMER WORD BAD.
+C          2). ONE OF STREAM OF SPLASH IMAGES.
+C          3). TIMER WORD TOO SMALL FOR ESTIMATED CONCENTRATION.
+c 280 IF (ISPLSH(IMAGE)) 300, 290 ,290
+C..........IMAGE TO BE REJECTED.  SPLASH INDICATOR ARRAY HAS REJECTION  
+C..........CODE.  
+c 290 MREJ(ISPLSH(IMAGE)) = MREJ(ISPLSH(IMAGE)) + 1 
+C     WRITE(LU,1) IMAGE,ISPLSH(IMAGE),TIMWRD,IX,IY,IA   
+c     FORMAT(X,"PARTICLE",I4," SPLASH REJECTED  CLASS = ",I3,I13,I6,2I5)
+c     IF (IWFLG) 200, 295 ,295
+C 295 WRITE(15,9875) MREC,IMAGE,ISPLSH(IMAGE),IX,IY,MY, 
+C    1               NMY,IA,IEDGE,JEDGE,MLEFT,MRGHT,NGAP,TIMWRD   
+c 295 CONTINUE
+ 9875 FORMAT (7(I3,X),I5,X,5(I3,X),1PE10.3) 
+c     GO TO 200 
+C..........CHECK FOR GAPS IN IMAGE. 
+C..........REJECT IF THERE ARE ANY GAPS IN THE IMAGE. 
+  300 IF (NGAP) 340, 340, 330 
+  330 MREJ(4) = MREJ(4) + 1 
+      LU=6
+c     WRITE(LU,2) IMAGE,TIMWRD,IX,IY,IA   
+c   2 FORMAT(X,"PARTICLE",I4," REJECTED - GAPS > 2",I22,I6,2I5) 
+      GO TO 200 
+C..........REJECT IF FALSE TRIGGER (AREA=0) 
+  340 IF (IA-1) 345, 350, 350
+  345 MREJ(5) = MREJ(5) + 1 
+c     WRITE(LU,3) IMAGE,TIMWRD,IX,IY,IA   
+c   3 FORMAT(X,"PARTICLE",I4," REJECTED - IA=0",I26,I6,2I5) 
+      GO TO 200 
+C..........REJECT ARTIFACTS - SLOW MOVING OBJECTS WILL APPEAR TO HAVE 
+C..........EDGES PARALLEL TO THE EDGES OF THE IMAGE AREA, REJECT IF 
+C..........MORE THAN 1/2 OF THE LENGTH IS PARALLEL TO THE EDGE UNLESS 
+C..........LENGTH IS < 1.5*WIDTH. 
+C 350 IF (2*MLEFT-IX) 351, 352
+C 351 IF (2*MRGHT-IX) 360, 352
+C 352 IF (2*IX-3*MY) 360, 355 
+ 350  IF(IA.GT.IX*4/10*IY)GO TO 360 
+  355 MREJ(6) = MREJ(6) + 1 
+c     ISPLSH(IMAGE) = 4 
+c     WRITE(LU,4) IMAGE,TIMWRD,IX,IY,IA   
+c   4 FORMAT(X,"PARTICLE",I4," REJECTED - ARTIFACTS (= IMAGES)",I10,I6, 
+c    $2I5)
+c     IF (IWFLG) 200, 356 ,356
+C 356 WRITE(15,9875) MREC,IMAGE,ISPLSH(IMAGE),IX,IY,MY, 
+C    1               NMY,IA,IEDGE,JEDGE,MLEFT,MRGHT,NGAP,TIMWRD   
+  356 CONTINUE
+      GO TO 200 
+C..........NOW REJECT PARTICLES THAT ARE LONGER THAN 1 CM AS BEING EITHER 
+C..........STREAKERS OR SLOW MOVING GLOBS OF WATER. 
+C     N1CM=400
+C     IF(IPROB .EQ. 2)N1CM=50 
+C 360 IF (N1CM-IX) 365, 370 
+  360 IF(IPROB.EQ.2)GO TO 361 
+      IF (400-IX) 365, 370, 370
+  365 MREJ(6) = MREJ(6) + 1 
+c     WRITE(LU,5) IMAGE,TIMWRD,IX,IY,IA   
+c   5 FORMAT(X,"PARTICLE",I4," REJECTED - STREAKER(1)",I19,I6,2I5)
+      GO TO 200 
+  361 IF(100-IX) 365, 370 ,370
+C..........REJECT STREAKERS (WIDTH < 1/3 LENGTH), BUT DO NOT APPLY
+C..........TO IMAGES TOUCHING THE EDGE OVER MORE THAN HALF OF 
+C..........THE IMAGE LENGTH.
+  370 IF (3*IY-IX) 371, 380 ,380
+  371 IF (IX-2*IEDGE) 380, 372, 372
+  372 IF (IX-2*JEDGE) 380, 375, 375
+  375 MREJ(7) = MREJ(7) + 1 
+c     WRITE(LU,6) IMAGE,TIMWRD,IX,IY,IA   
+c   6 FORMAT(X,"PARTICLE",I4," REJECTED - STREAKER(2)",I19,I6,2I5)
+      GO TO 200 
+C..........REJECT IMAGES WHICH HAVE SHADOWED BITS LESS THAN 0.2*IX*IY  
+  380 IF (IA-2*IX*IY/10) 385, 390 , 390
+  385 MREJ(8) = MREJ(8) + 1 
+c     WRITE(LU,7) IMAGE,TIMWRD,IX,IY,IA   
+c   7 FORMAT(X,"PARTICLE",I4," REJECTED - IA < .2*IX*IY",I17,I6,2I5)
+      GO TO 200 
+C..........IMAGE ACCEPTED. SIZE IT AND COUNT IT IN THE STATS. 
+  390 TMSAVE = TMSAVE + TIMWRD
+c     WRITE(LU,8) IMAGE,TIMWRD,IX,IY,IA   
+c   8 FORMAT(X,"PARTICLE",I4," ACCEPTED",I33,I6,2I5)
+ 2221 CONTINUE
+C 
+C....... This weighting is for detection probability
+      AFACTR=32./(32.+IX) 
+      IMAX=IX 
+      IF(IY.GT.IX) IMAX=IY
+      IF(IMAX.GT.6) GO TO 2070
+      IF(IPROBE.EQ.1) GO TO 2070
+C SUPPRESS THE CORRECTION FOR SMALL SIZE PARTICLES
+C     AFACTR=AFACTR*61./SVCOR(IMAX) 
+2070  CONTINUE
+C ICE-WATER TEST HERE 
+C ASSUME IMPOSSIBLE TO TELL FOR SMALL AREAS 
+      ITEST=3*IX/4*IY 
+c     write(6,'(" ice-water test, ia,ix,iy,itest=",4i6)')
+c    $   ia,ix,iy,itest
+      IF(IA.LT.50) GO TO 2022 
+      IF(IX.GT.200) GO TO 2024
+      IF(IA.GT.ITEST) GO TO 2022
+2024  CONTINUE
+C ASSUME TO BE ICE
+      NCLS=1
+2026  AICE=AICE+AFACTR
+      IF(I2DDP.EQ.0) GO TO 759
+      DEPOL=DEPOL+AFACTR
+      NDEPOL=NDEPOL+1 
+759   CONTINUE
+      INX=TELD+1. 
+      IF(INX.LT.1) INX=1
+      IF(INX.GT.40) INX=40
+      ICON(INX)=ICON(INX)+1 
+      DCONCA=DCONCA+AFACTR**2 
+      NICE=NICE+1 
+      D=25.E-4*IX 
+      IF(IPROBE.EQ.1) D=D*8.
+C INSTEAD OF NORMAL ICE MASS, USE WATER HERE ALSO 
+      AMM=0.5236*D**3 
+      AAWC=AAWC+AMM*AFACTR
+      D6=D**6 
+C AGWC=4.189*D**3*0.5/8.
+      AGWC=AGWC+4.189*D**3*DENS/8.*AFACTR 
+C Z(ICE)**2/Z(WATER)**2*(DENSITY OF ICE)**2=0.0529
+C (IF DENS=0.5) 
+      DBZG=DBZG+0.212*DENS**2*D6*AFACTR 
+      D6=3.648*AMM**2 
+C Z(ICE)**2/Z(WATER)**2=0.212 
+      DBZA=DBZA+D6*AFACTR 
+C TERMINAL VELOCITY IN CM/SEC, ASSUMING WATER   
+      DENS=1. 
+      VT=FALLV(D,DENS,VALUE(7),VALUE(3))
+      RRA=RRA+4.189*D**3/8.*VT*AFACTR 
+      DD=D*1.E4 
+C     IF(IPROBE.EQ.1) GO TO 2330
+C     DO 2320 I=1,19
+C     IF(DD.LE.SZL(I)) GO TO 2321              ! commented for Hawaii - see below 
+C2320 CONTINUE
+C     I=20
+C2321  NSZI(I)=NSZI(I)+1  
+C.......size spectra from 2Ds for Hawaii: 
+C..         Size is that along the flight direction (x-axis).  Spectrum in NSZ. 
+C           NSZ(1-30) - number per (resolution unit - 25 or 100 um), 30 channels
+C           NSZ(31-39) - sizes of drops >31 elements long, 1st 9
+C           NSZ(40) - number of drops larger than 30 elements long (NLARGE) 
+C           
+      IF(IX.LE.30) THEN 
+          NSZ(IX)=NSZ(IX)+1 
+      ELSE
+          NLARGE=NLARGE+1 
+          IF(NLARGE.LT.10) NSZ(30+NLARGE)=IX
+      ENDIF 
+      GO TO 2030
+C2330  DO 2331 I=1,19 
+C     IF(DD.LE.SZLP(I)) GO TO 2322
+C2331 CONTINUE
+C     I=20
+C2322 NSZI(I)=NSZI(I)+1 
+C     GO TO 2030
+2022  CONTINUE
+C ASSUME WATER (OR GRAUPEL) 
+      WAT=WAT+AFACTR
+      DCONCW=DCONCW+AFACTR**2 
+      NWAT=NWAT+1 
+      D=25.E-4*IX 
+      IF(IPROBE.EQ.1) D=D*4.
+      ARWC=ARWC+0.5236*D**3*AFACTR
+      D6=D**6 
+      DBZW=DBZW+D6*AFACTR 
+      VT=FALLV(D,1.,VALUE(7),VALUE(3))
+      RR=RR+0.5236*D**3*VT*AFACTR 
+      DD=D*1.E4 
+C     IF(IPROBE.EQ.1) GO TO 2041               ! commented, Hawaii; see NSZ 
+C     DO 2027 I=1,19
+C     IF(DD.LE.SZL(I)) GO TO 2028 
+C2027 CONTINUE
+C     I=20
+C2028 CONTINUE
+C     NSZW(I)=NSZW(I)+1 
+C ALSO, ACCUMULATE SUMS ASSUMING ALL OBJECTS ARE ICE
+      GO TO 2026
+C2041 DO 2042 I=1,19
+C     IF(DD.LE.SZLP(I)) GO TO 2043
+C2042 CONTINUE
+C     I=20
+C2043 NSZW(I)=NSZW(I)+1 
+C     GO TO 2026
+2030  TELD=TELD+TIMWRD/(FRQ*TAS)
+c     IF(NCLS.GT.1) IBUF(IWD-4)=NFCLS(NCLS-1) 
+c     IF(I2DDP.NE.0) IBUF(IWD-5)=0
+      GO TO 200 
+C 
+C 
+C END OF RECORD 
+2110  CONTINUE
+c     write(6,'(" end of 2d record, image=",i5)') image
+c     write(6,'(" aice,wat,depol=",3f7.3)') aice,wat,depol
+      IDR=-1
+      IF(IMAGE.NE.0) GO TO 2115 
+      IF(IDRW2D.EQ.0)GO TO 8888 
+C     IF(IPRAM(4).NE.0) CALL DRW2D(IBUF(3)) 
+      CALL DRW2D(IBUF(3)) 
+8888  ISTAT = -1
+      RETURN
+C CALCULATE CONCENTRATION 
+ 2115 IF(TAS.LE.0.) TAS=1.E10 
+      IF(TAS.LE.0.) TAS=1.E10 
+      SVOL2=0.0488*(ELT+.0001)/4.E4 
+      IF(IPROBE.EQ.1) SVOL2=1.709*(ELT+.0001)/5000. 
+c     IF(IPROBE.EQ.1) SVOL2=0.855*(ELT+.0001)/1.E4  
+      CONCA=AICE/SVOL2
+      CONCW=WAT/SVOL2 
+      CONCD=DEPOL/SVOL2 
+      ELSEC=ELT/(FRQ*TAS) 
+      if(aice.gt.0.) then
+         DCONCA=SQRT(DCONCA+.0001)/AICE*CONCA
+      else
+         dconca=0.
+      endif
+      if(wat.gt.0.) then
+         DCONCW=SQRT(DCONCW+.0001)/WAT*CONCW 
+      else
+         dconcw=0.
+      endif
+      DBZA=DBZA*1.E9/SVOL2+1.E-9
+      DBZW=DBZW*1.E9/SVOL2+1.E-9
+      DBZG=DBZG*1.E9/SVOL2+1.E-9
+C RAIN RATE IN MM/HR
+      RRA=RRA*36./SVOL2 
+      RR=RR*36./SVOL2 
+      AGWC=AGWC/SVOL2*1.E3
+      AAWC=AAWC/SVOL2*1.E3
+      ARWC=ARWC/SVOL2*1.E3
+      DBZA=10.*ALOG10(DBZA)
+      DBZW=10.*ALOG10(DBZW)
+      DBZG=10.*ALOG10(DBZG)
+      ETIME=TIME+MSEC/1000. 
+      TIMST(IPROB)=TSEC(ETIME)
+      STIME=SECT(TIMST(IPROB)-ELSEC)
+c     write(6,'(" time,etime,stime,elsec=",4f11.1)')
+c    $            time,etime,stime,elsec
+      PVALUE(1)=VALUE(1)
+c     PVALUE(1)=UNVRT(VALUE(1)) 
+      PVALUE(2)=TIME
+      PVALUE(3)=STIME*100.
+      PVALUE(4)=ETIME*100.
+      IOL=IAOVLD
+      IF(IPROBE.EQ.1) IOL=IBOVLD
+      STME=STIME/100. 
+      ETME=ETIME/100. 
+C 
+C....... ADD THE REJECTED PARTICLES 
+C 
+      DO 45 NK=1,9
+45    NSTREK=NSTREK+MREJ(NK)
+      IF(IDRW2D.EQ.0)GO TO 8889 
+C     IF(IPRAM(4).NE.0) CALL DRW2D(IBUF(3)) 
+      CALL DRW2D(IBUF(3)) 
+C     IF(IPRAM(4).NE.0) 
+      ICNT=ICNT+1 
+      IF(ICNT.EQ.16)ICNT=0
+c     IF(ICNT.EQ.1) 
+c    $WRITE(7,113)
+      WRITE(6,113)
+  113 FORMAT(" DATE    STIME     ETIME    P O NI NW NR ND  AI'  AW'", 
+     $       " CONCA   E  CONCW   E  DBG DBI DBW  RRG  RRW LWG  LWR", 
+     $       "     ET  TAS    SV")  
+      WRITE(6,112) IYR,IMO,IDY,STME,ETME,IPROB,IOL,NICE,NWAT,NSTREK,
+     $   NDEPOL,AICE,WAT,CONCA,DCONCA,CONCW,CONCD,DBZG,DBZA,DBZW,RRA, 
+     $   RR,AAWC,ARWC,ELSEC,TAS,SVOL2 
+ 112   FORMAT(1X,3I2,2F10.2,2I2,4I3,2F5.0,2(F6.1,F5.1),3F4.0,2F5.1, 
+     $   2F5.2, 
+     $   F6.2,F6.1,F6.1)
+      WRITE(stline,113)
+      call wtstr(128.,30.,stline,8,0,0)
+      WRITE(stline,112) IYR,IMO,IDY,STME,ETME,IPROB,IOL,NICE,NWAT,
+     $   NSTREK,
+     $   NDEPOL,AICE,WAT,CONCA,DCONCA,CONCW,CONCD,DBZG,DBZA,DBZW,RRA, 
+     $   RR,AAWC,ARWC,ELSEC,TAS,SVOL2 
+      call wtstr(128.,18.,stline,8,0,0)
+      call frame
+8889  IPROB = IPROBE + 1
+2520  AMSEC=MSEC/1000.
+      IDR=-1
+      RETURN
+      END 
+      FUNCTION SECT(T)
+C INPUT TIME IN SECONDS, OUTPUT HHMMSS. 
+      IHR=T/3600. 
+      IMIN=(T-IHR*3600.)
+      IMIN=IMIN/60
+      SEC=T-3600.*IHR-IMIN*60.
+      SECT=10000.*IHR+100.*IMIN+SEC 
+      RETURN
+      END 
+      FUNCTION TSEC(T)
+C INPUT TIME IN HHMMSS, OUTPUT NUMBER OF SECONDS
+      IHR=T/10000.
+      IT=T-IHR*10000. 
+      MIN=IT/100
+      SEC=T-10000.*IHR-100.*MIN 
+      TSEC=3600.*IHR+60.*MIN+SEC
+      RETURN
+      END 
+C.....TERMINAL FALL SPEED OF RAINDROPS
+      FUNCTION FALLV(DD,RHO,T,P)
+C.....INPUT:  DD=DIAMETER, RHO=PARTICLE DENSITY, T,P=AIR TEMP AND PR
+C.....ALL UNITS ARE CGS EXCEPT PRESSURE, WHICH ENTERS IN MB.
+C.....IN PARTICULAR, OUTPUT FALLV IS CM/S 
+      DIMENSION B(7),C(6) 
+      DATA VISC0/1.718E-4/,SIGMA0/75.7/ 
+      DATA B/-0.318657E1,0.992696,-0.153193E-2,-0.987059E-3,
+     $   -0.578878E-3,0.855176E-4,-0.327815E-5/ 
+      DATA C/-0.500015E1,0.523778E1,-0.204914E1,0.475294, 
+     $   -0.542819E-1,0.238449E-2/
+      A=DD/2. 
+      TA=T+273.15 
+      DENS=P*1.E3*28.9644/(8.314E7*TA)
+      VISC=VISC0+0.0049E-4*T
+      IF(T.LT.0.) VISC=VISC-1.2E-9*T**2 
+      SIGMA=SIGMA0-0.154*T
+C.....THERE ARE TWO REGIMES, SEPARATED AT 1 MM DIAMETER 
+C.....SEPARATION IS DUE TO DEFORMATION OF DROP FROM SPHERICAL 
+C.....   AT SIZES LARGER THAN 1 MM
+      IF(A.GT.500.E-4) GO TO 500
+C.....REGIME I:  DIAMETER SMALLER THAN 1 MM 
+      CDN2=32.*A**3*(RHO-DENS)*DENS*980.665/(3.*VISC**2)
+      X=ALOG(CDN2)
+      Y=B(1)
+      DO 10 I=1,6 
+      Y=Y+B(I+1)*X**I 
+10    CONTINUE
+C     WRITE(14,103) Y 
+103   FORMAT("Y1=",E16.8) 
+      RE=EXP(Y) 
+      FALLV=VISC*RE/(2.*DENS*A) 
+      RETURN
+C 
+C.....REGIME II:  DIAMETER LARGER THAN 1000 UM
+500   CONTINUE
+      BO=980.665*(RHO-DENS)*A**2/SIGMA
+      PP=SIGMA**3*DENS**2/(VISC**4*980.665*(RHO-DENS))
+      X=ALOG(16./3.*BO*PP**0.166666)
+      Y=C(1)
+      DO 510 I=1,5
+      Y=Y+C(I+1)*X**I 
+510   CONTINUE
+C     WRITE(14,104) Y 
+104   FORMAT("Y2=",E16.8) 
+      RE=PP**0.166666*EXP(Y)
+      FALLV=VISC*RE/(2.*DENS*A) 
+      RETURN
+      END 
