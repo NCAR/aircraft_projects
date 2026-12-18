@@ -88,7 +88,10 @@ setenv platformlower "gv_n677f"
 #$ARCHIVE_SCRIPT ICARTT/v1_0 /scr/raf/Prod_Data/$PROJECT/LRT/V1.0/ict ict $CS_LOCATION$YEAR $EMAIL
 
 ### Cloud_Flag_LiberalDefinition TXT
-$ARCHIVE_SCRIPT Cloud_Flag_LiberalDefinition /scr/raf/Prod_Data/$PROJECT/Cloud_Flag_LiberalDefinition txt $CS_LOCATION$YEAR $EMAIL
+#$ARCHIVE_SCRIPT Cloud_Flag_LiberalDefinition /scr/raf/Prod_Data/$PROJECT/Cloud_Flag_LiberalDefinition txt $CS_LOCATION$YEAR $EMAIL
+
+### coreChem_ict ICT
+#$ARCHIVE_SCRIPT coreChem_ict /scr/raf/Prod_Data/$PROJECT/coreChem_ict ict $CS_LOCATION$YEAR $EMAIL
 
 ### PMS2D
 #$ARCHIVE_SCRIPT PMS2D /scr/raf/Raw_Data/$PROJECT/PMS2D 2d $CS_LOCATION$YEAR $EMAIL
@@ -96,8 +99,17 @@ $ARCHIVE_SCRIPT Cloud_Flag_LiberalDefinition /scr/raf/Prod_Data/$PROJECT/Cloud_F
 ### KML
 #$ARCHIVE_SCRIPT KML /scr/raf/Prod_Data/$PROJECT/LRT/V1.0/kml kml $CS_LOCATION$YEAR $EMAIL
 
+### Final in-house SRT
+#$ARCHIVE_SCRIPT SRT/v0_9 /scr/raf/Prod_Data/$PROJECT/SRT/V0.9 nc $CS_LOCATION$YEAR $EMAIL
+
+### SRT
+#$ARCHIVE_SCRIPT SRT/v1_0 /scr/raf/Prod_Data/$PROJECT/SRT/V1.0 nc $CS_LOCATION$YEAR $EMAIL
+
 ### HRT
-#$ARCHIVE_SCRIPT HRT /scr/raf/Prod_Data/$PROJECT/HRT nc $CS_LOCATION$YEAR $EMAIL
+#$ARCHIVE_SCRIPT HRT/v0_9 /scr/raf/Prod_Data/$PROJECT/HRT/V0.9 nc $CS_LOCATION$YEAR $EMAIL
+
+### HRT
+#$ARCHIVE_SCRIPT HRT/v1_0 /scr/raf/Prod_Data/$PROJECT/HRT/V1.0 nc $CS_LOCATION$YEAR $EMAIL
 
 ### HRT KML
 #$ARCHIVE_SCRIPT KMLh /scr/raf/Prod_Data/$PROJECT/HRT kml $CS_LOCATION$YEAR $EMAIL
